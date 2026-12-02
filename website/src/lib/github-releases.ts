@@ -28,22 +28,22 @@ export interface GitHubRelease {
 }
 
 const fallbackRelease: GitHubRelease = {
-  tag_name: "v3.6.30",
-  name: "GeoDownloader v3.6.30",
-  html_url: `${RELEASES_URL}/tag/v3.6.30`,
-  published_at: "2026-11-27T12:08:09Z",
+  tag_name: "v3.6.31",
+  name: "GeoDownloader v3.6.31",
+  html_url: `${RELEASES_URL}/tag/v3.6.31`,
+  published_at: "2026-12-02T08:14:51Z",
   body: "",
   draft: false,
   prerelease: false,
   assets: [
-    "GeoDownloader_3.6.30_windows_x64-setup.exe",
-    "GeoDownloader_3.6.30_macos_arm64.dmg",
-    "GeoDownloader_3.6.30_macos_x64.dmg",
-    "GeoDownloader_3.6.30_linux_amd64.deb",
-    "GeoDownloader_3.6.30_linux_amd64.AppImage",
+    "GeoDownloader_3.6.31_windows_x64-setup.exe",
+    "GeoDownloader_3.6.31_macos_arm64.dmg",
+    "GeoDownloader_3.6.31_macos_x64.dmg",
+    "GeoDownloader_3.6.31_linux_amd64.deb",
+    "GeoDownloader_3.6.31_linux_amd64.AppImage",
   ].map((name) => ({
     name,
-    browser_download_url: `${RELEASES_URL}/download/v3.6.30/${name}`,
+    browser_download_url: `${RELEASES_URL}/download/v3.6.31/${name}`,
     size: 0,
     download_count: 0,
   })),
