@@ -17,6 +17,7 @@ mod acquisition_storage;
 pub mod merger;
 pub mod overlay;
 pub mod tile_crop;
+mod tile_coverage;
 pub mod exporter;
 pub mod admin;
 pub mod selection_areas;

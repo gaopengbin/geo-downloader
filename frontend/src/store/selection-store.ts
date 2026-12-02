@@ -113,18 +113,6 @@ function readPersistedSelection(): PersistedSelection | null {
   }
 }
 
-function writePersistedSelection(selection: PersistedSelection) {
-  try {
-    if (typeof localStorage === 'undefined') return
-    localStorage.setItem(
-      SELECTION_STORAGE_KEY,
-      JSON.stringify({ state: selection, version: 1 }),
-    )
-  } catch {
-    // localStorage may be unavailable in restricted environments.
-  }
-}
-
 const restoredSelection = readPersistedSelection()
 
 export const useSelectionStore = create<SelectionState>()(
@@ -144,7 +132,6 @@ export const useSelectionStore = create<SelectionState>()(
             features: null,
             externalRevision: s.externalRevision + 1,
           }
-          writePersistedSelection({ bounds, polygon, areas: next.areas })
           return next
         }),
       setBoundsFromInputs: (bounds) =>
@@ -156,7 +143,6 @@ export const useSelectionStore = create<SelectionState>()(
             features: null,
             externalRevision: s.externalRevision + 1,
           }
-          writePersistedSelection({ bounds, polygon: null })
           return next
         }),
       setExternalSelection: ({ bounds, polygon, areas, features }) =>
@@ -168,7 +154,6 @@ export const useSelectionStore = create<SelectionState>()(
             features: features ?? null,
             externalRevision: s.externalRevision + 1,
           }
-          writePersistedSelection({ bounds, polygon, areas: next.areas })
           return next
         }),
       clear: () =>
@@ -180,7 +165,6 @@ export const useSelectionStore = create<SelectionState>()(
             features: null,
             externalRevision: s.externalRevision + 1,
           }
-          writePersistedSelection({ bounds: null, polygon: null })
           return next
         }),
     }),
@@ -188,11 +172,13 @@ export const useSelectionStore = create<SelectionState>()(
       name: 'geo-downloader:selection',
       version: 1,
       storage: createSafeJSONStorage(),
-      partialize: (state) => ({
-        bounds: state.bounds,
-        polygon: state.polygon,
-        areas: state.areas,
-      }),
+      partialize: (state) => {
+        const points = state.polygon?.reduce((sum, ring) => sum + ring.length, 0) ?? 0
+        // Even {"lat":0,"lng":0} takes 17 characters per point. A selection
+        // beyond this size cannot fit into the WebView's 5 MiB localStorage.
+        if (points > 320_000) return { bounds: null, polygon: null, areas: null }
+        return { bounds: state.bounds, polygon: state.polygon, areas: state.areas }
+      },
       merge: (persisted, current) => {
         const restored = persisted as Partial<SelectionState> | undefined
         const hasSelection = !!restored?.bounds || !!restored?.polygon

@@ -307,7 +307,7 @@ pub fn mask_image_by_polygons(
                     let (xi, yyi) = pixels[i];
                     let (xj, yyj) = pixels[j];
                     if (yyi > yi) != (yyj > yi) {
-                        let x_intersect = (xj - xi) * (yi - yyi) / (yyj - yyi) + xi;
+                        let x_intersect = (i64::from(xj - xi) * i64::from(yi - yyi) / i64::from(yyj - yyi)) as i32 + xi;
                         intersections.push(x_intersect);
                     }
                     j = i;

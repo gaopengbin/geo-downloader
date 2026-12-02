@@ -1,3 +1,4 @@
+import { renderSelection } from './selection-preview'
 import { addMeasurementResult, type MeasurementLabel } from './measurement-labels'
 import { primaryTiandituToken } from '@/features/settings/tianditu-tokens'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -19,6 +20,7 @@ import {
   useSelectionStore,
   type LatLngRing,
   type MapBounds,
+  type SelectionAreas,
 } from '@/store/selection-store'
 import { useAppStore, type AppMode } from '@/store/app-store'
 import { useMapStatusStore } from '@/store/map-status-store'
@@ -485,9 +487,9 @@ export function MapCanvas({ onMapReady }: { onMapReady?: (map: L.Map) => void } 
   }, [t])
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
+  const editedAreas = useRef<((changed: L.LayerGroup) => SelectionAreas | null) | null>(null)
   const drawnRef = useRef<L.FeatureGroup | null>(null)
   const measureActionsRef = useRef<MeasureActions | null>(null)
-  const lastSelectionSyncKeyRef = useRef<string | null>(null)
   const mapViewSaveTimerRef = useRef<number | null>(null)
   // 图层管理
   const baseLayersRef = useRef<Map<string, L.TileLayer>>(new Map())
@@ -561,11 +563,6 @@ export function MapCanvas({ onMapReady }: { onMapReady?: (map: L.Map) => void } 
     [waybackVersionsQuery.data?.versions],
   )
   const waybackFromCache = waybackVersionsQuery.data?.from_cache ?? false
-  const selectionSyncKey = useMemo(
-    () => JSON.stringify({ externalRevision, bounds, polygon }),
-    [externalRevision, bounds, polygon],
-  )
-
   // 初始化地图
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return
@@ -735,7 +732,15 @@ export function MapCanvas({ onMapReady }: { onMapReady?: (map: L.Map) => void } 
       }
     })
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const syncDrawnSelection = () => {
+    const syncDrawnSelection = (event: L.LeafletEvent) => {
+      if (editedAreas.current) {
+        const areas = editedAreas.current((event as L.LeafletEvent & { layers: L.LayerGroup }).layers)
+        if (areas) {
+          const polygon = areas.map(part => part[0].map(([lng, lat]) => ({ lat, lng })))
+          setSelection({ bounds: polygon.length ? boundsFromRings(polygon) : null, polygon: polygon.length ? polygon : null, areas })
+        }
+        return
+      }
       const layers = drawn.getLayers()
       if (!layers.length) {
         setSelection({ bounds: null, polygon: null })
@@ -814,7 +819,6 @@ export function MapCanvas({ onMapReady }: { onMapReady?: (map: L.Map) => void } 
       map.remove()
       mapRef.current = null
       drawnRef.current = null
-      lastSelectionSyncKeyRef.current = null
     }
   }, [setSelection])
 
@@ -823,15 +827,9 @@ export function MapCanvas({ onMapReady }: { onMapReady?: (map: L.Map) => void } 
     const map = mapRef.current
     const drawn = drawnRef.current
     if (!map || !drawn) return
-    if (selectionSyncKey === lastSelectionSyncKeyRef.current) return
-    lastSelectionSyncKeyRef.current = selectionSyncKey
-
     drawn.clearLayers()
-    if (polygon && polygon.length > 0) {
-      const parts = areas?.map(part => part.map(ring => ring.map(([lng,lat]) => L.latLng(lat,lng))))
-        ?? polygon.map(ring => [ring.map(p => L.latLng(p.lat,p.lng))])
-      for (const rings of parts) drawn.addLayer(L.polygon(rings, { color: '#2563eb' }))
-      map.fitBounds(drawn.getBounds(), { animate: false, maxZoom: 14 })
+    if (polygon?.length && bounds) {
+      return renderSelection(map, drawn, bounds, polygon, areas, collect => { editedAreas.current = collect })
     } else if (bounds) {
       const rect = L.rectangle(
         [
@@ -843,7 +841,7 @@ export function MapCanvas({ onMapReady }: { onMapReady?: (map: L.Map) => void } 
       drawn.addLayer(rect)
       map.fitBounds(rect.getBounds(), { animate: false, maxZoom: 14 })
     }
-  }, [selectionSyncKey, bounds, polygon, areas])
+  }, [externalRevision, bounds, polygon, areas])
 
   useEffect(() => {
     const map = mapRef.current

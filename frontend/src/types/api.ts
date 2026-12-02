@@ -418,6 +418,7 @@ export interface WaybackIncrementalRequest {
   save_path: string
   footprints: WaybackFootprintSelect[]
   crop_to_shape?: boolean
+  polygons?: Nullable<Polygon>
   polygon?: Nullable<PolygonCoord[]>
   compression?: string
   build_pyramid?: boolean

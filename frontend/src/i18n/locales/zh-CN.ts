@@ -773,6 +773,8 @@ const zhCN = {
     confirm: '导入选中的 {{count}} 个要素',
   },
   dispatch: {
+    failedTitle: '{{count}} 个要素未能创建任务',
+    failedHint: '已创建的任务可在下载中心查看。',
     title: '多要素下载方式（已导入 {{count}} 个要素）',
     merge: '合并下载',
     mergeHint: '按所有要素的总范围下载一个任务、输出一个文件',

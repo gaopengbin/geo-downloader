@@ -158,7 +158,7 @@ export function RegionSelector({ extras }: { extras?: import('react').ReactNode 
         return
       }
       setExternalSelection({ bounds: boundsFromRings(rings), polygon: rings,
-      areas: extractAreaFeatures(geojson).flatMap(f => polygonCoordinates(f.geometry)) })
+        areas: extractAreaFeatures(geojson).flatMap(f => polygonCoordinates(f.geometry)) })
       void trackTelemetry('selection_changed', {
         method,
         geometry: 'polygon',
@@ -319,14 +319,14 @@ export function RegionSelector({ extras }: { extras?: import('react').ReactNode 
       if (!confirmed) return
     }
 
-    const rings = ringsFromGeoJSON(geojson)
     if (areaFeatures.length > 1) {
       setImportDialog({ features: areaFeatures, filename, crs })
       return
     }
 
+    const rings = ringsFromGeoJSON(geojson)
     setExternalSelection({ bounds: boundsFromRings(rings), polygon: rings,
-      areas: extractAreaFeatures(geojson).flatMap(f => polygonCoordinates(f.geometry)) })
+      areas: areaFeatures.flatMap(f => polygonCoordinates(f.geometry)) })
     void trackTelemetry('region_imported', {
       format,
       outcome: 'success',

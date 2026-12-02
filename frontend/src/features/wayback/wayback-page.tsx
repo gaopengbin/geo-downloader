@@ -146,6 +146,7 @@ function EsriWaybackPage({ historySelector }: { historySelector: import('react')
   useEffect(() => { useAppStore.getState().setSelectedSourceForMode('wayback', 'esri_wayback') }, [])
 
   const bounds = useSelectionStore((s) => s.bounds)
+  const areas = useSelectionStore(s => s.areas)
   const polygon = useSelectionStore((s) => s.polygon)
   const setPreviewVersionId = useWaybackStore((s) => s.setPreviewVersionId)
   const previewVersionId = useWaybackStore((s) => s.previewVersionId)
@@ -362,7 +363,7 @@ function EsriWaybackPage({ historySelector }: { historySelector: import('react')
         ? saveDirOrPath
         : joinPath(saveDirOrPath, defaultFilename)
 
-      const cropPolygon = buildSelectionCropPolygon(bounds, polygon, effectiveCropToShape)
+      const cropPolygon = buildSelectionCropPolygon(bounds, polygon, effectiveCropToShape, format, areas)
       const request: DownloadRequest = {
         bounds,
         zoom,
@@ -414,7 +415,7 @@ function EsriWaybackPage({ historySelector }: { historySelector: import('react')
 
       const ext = extOf(format)
       const versions = sortedVersions.filter((v) => batchSelected.has(v.id))
-      const cropPolygon = buildSelectionCropPolygon(bounds, polygon, effectiveCropToShape)
+      const cropPolygon = buildSelectionCropPolygon(bounds, polygon, effectiveCropToShape, format, areas)
 
       let created = 0
       const failures: { id: string; date: string; message: string }[] = []
@@ -631,7 +632,7 @@ function EsriWaybackPage({ historySelector }: { historySelector: import('react')
 
       const ext = extOf(format)
       const savePathBase = joinPath(dir, `${sanitizeName(taskName.trim() || 'wayback_inc')}.${ext}`)
-      const cropPolygon = buildSelectionCropPolygon(bounds, polygon, effectiveCropToShape)
+      const cropPolygon = buildSelectionCropPolygon(bounds, polygon, effectiveCropToShape, format, areas)
       const footprints = filteredReleases
         .filter((r) => incSelected.has(r.release_id))
         .map((r) => ({
@@ -650,7 +651,7 @@ function EsriWaybackPage({ historySelector }: { historySelector: import('react')
         save_path: savePathBase,
         footprints,
         crop_to_shape: cropPolygon != null,
-        polygon: cropPolygon?.[0] ?? null,
+        polygons: cropPolygon,
         compression: format === 'geotiff' ? compression : 'none',
         build_pyramid: format === 'geotiff' && buildPyramid,
         generate_sidecars: format === 'geotiff' && generateSidecars,

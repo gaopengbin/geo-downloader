@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -43,13 +44,13 @@ import {
   requestOsmDownloadApproval,
 } from '@/features/sources/osm-download-policy'
 import { isMvtUrl } from '@/features/mvt/is-mvt-url'
-import { useSelectionStore, type MapBounds } from '@/store/selection-store'
+import { useSelectionStore, type MapBounds, type ImportedFeature } from '@/store/selection-store'
 import { useMultiFeatureSubmit } from '@/features/region/use-multi-feature-submit'
 import { DispatchModeRadio } from '@/features/region/dispatch-mode-radio'
 import { useAppStore, type AppMode } from '@/store/app-store'
 import { useWaybackStore } from '@/store/wayback-store'
 import { useImageryParamsStore } from '@/store/imagery-params-store'
-import type { DownloadEstimate, DownloadRequest, OutputFormat } from '@/types/api'
+import type { BatchOptions, DownloadEstimate, DownloadRequest, OutputFormat } from '@/types/api'
 import { StatCard } from '@/components/layout/stat-card'
 import { PanelSection } from '@/components/layout/panel-section'
 
@@ -516,9 +517,12 @@ export function ImageryPage({ mode = 'imagery', historyProvider, historySelector
   const supportsSelectionCrop = (format === 'geotiff' || format === 'png' || format === 'tiles') && !isMvtMode
   const effectiveCropToShape = cropToShape && supportsSelectionCrop
 
+  const [splitFailures, setSplitFailures] = useState<{ name: string; reason: string }[]>([])
   const submitMutation = useMutation({
-    mutationFn: async (values: DownloadFormValues) => {
-      const { bounds, polygon } = useSelectionStore.getState()
+    mutationFn: async (values: DownloadFormValues & { feature?: ImportedFeature; batch?: BatchOptions }) => {
+      const selection = useSelectionStore.getState()
+      const bounds = values.feature?.bounds ?? selection.bounds
+      const polygon = values.feature?.rings ?? selection.polygon
       if (!bounds) throw new Error(t('download.validation.bounds'))
       const sourceMeta = sourcesQuery.data?.[values.source]
       const policyDecision = await requestOsmDownloadApproval(
@@ -585,7 +589,8 @@ export function ImageryPage({ mode = 'imagery', historyProvider, historySelector
         toast.warning(t('download.probe.failed', { message: m }))
       }
 
-      const cropPolygon = buildSelectionCropPolygon(bounds, polygon, effectiveCropToShape)
+      const areas = values.feature ? values.feature.areas : selection.areas
+      const cropPolygon = buildSelectionCropPolygon(bounds, polygon, effectiveCropToShape, values.format, areas)
       const levelLabel = levels.length === 1
         ? `z${zMin}`
         : (levels.length === zMax - zMin + 1 ? `z${zMin}~z${zMax}` : `z${levels.join(',')}`)
@@ -626,9 +631,10 @@ export function ImageryPage({ mode = 'imagery', historyProvider, historySelector
             ? validOverlayIds(values.overlay_sources, sourcesQuery.data ?? {}, values.source)
             : null,
       }
-      return createDownloadTask(request, finalName, sourceMeta?.name ?? values.source)
+      return createDownloadTask(request, finalName, sourceMeta?.name ?? values.source, values.batch)
     },
-    onSuccess: (res) => {
+    onSuccess: (res, values) => {
+      if (values.batch) return
       toast.success(t('download.toast.created', {
         id: res.task_id.slice(0, 8),
         count: res.tile_count.toLocaleString(i18n.resolvedLanguage),
@@ -638,7 +644,8 @@ export function ImageryPage({ mode = 'imagery', historyProvider, historySelector
       qc.invalidateQueries({ queryKey: ['active-tasks'] })
       qc.invalidateQueries({ queryKey: ['resumable-tasks'] })
     },
-    onError: (err: unknown) => {
+    onError: (err: unknown, values) => {
+      if (values.batch) return
       const msg = err instanceof Error ? err.message : String(err)
       if (msg === '__user_cancelled__') return
       toast.error(t('download.toast.createError', { message: msg }))
@@ -652,36 +659,54 @@ export function ImageryPage({ mode = 'imagery', historyProvider, historySelector
     const chosen = shared.selectedSourceByMode[mode]
     const source = chosen && sourceList.some((entry) => (entry.id ?? entry.key) === chosen) ? chosen : values.source
     const v = { ...values, source, overlay_sources: enabledOverlayIds(shared.overlayLayersByMode[mode] ?? [], sourcesQuery.data ?? {}, source) }
-    try {
-      await dispatchCtx.runSubmit(async (perFeatureName) => {
-        if (perFeatureName == null) {
-          await submitMutation.mutateAsync(v)
-          return
-        }
-        // 拆分模式：把 save_path 视作目录，为每个要素拼接独立文件名
-        const safe = perFeatureName.replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 80) || 'feature'
-        const ext = FORMAT_EXT[v.format] || 'tif'
-        const dir = (v.save_path ?? '').trim()
-        let saveOverride = dir
-        const isFolderOut = v.format === 'tiles' || v.format === 'pbf'
-        if (dir && !isFolderOut) {
-          const sep = dir.includes('\\') ? '\\' : '/'
-          const fname = `${safe}.${ext}`
-          saveOverride = dir.endsWith(sep) ? `${dir}${fname}` : `${dir}${sep}${fname}`
-        } else if (dir && isFolderOut) {
-          const sep = dir.includes('\\') ? '\\' : '/'
-          saveOverride = dir.endsWith(sep) ? `${dir}${safe}` : `${dir}${sep}${safe}`
-        }
-        const overridden = {
-          ...v,
-          save_path: saveOverride,
-          task_name: `${(v.task_name && v.task_name.trim()) || ''} - ${perFeatureName}`.replace(/^ - /, ''),
-        }
-        await submitMutation.mutateAsync(overridden)
-      })
-    } catch {
-      /* errors are surfaced by submitMutation.onError */
+    if (!dispatchCtx.splitFeatures) {
+      try { await submitMutation.mutateAsync(v) } catch { /* presented by onError */ }
+      return
     }
+    const batch = { id: crypto.randomUUID(), limit: 2 }
+    const failures: { name: string; reason: string }[] = []
+    const usedNames = new Set<string>()
+    let created = 0
+    for (const feature of dispatchCtx.splitFeatures) {
+      const perFeatureName = feature.name
+      // 拆分模式：把 save_path 视作目录，为每个要素拼接独立文件名
+      const stem = perFeatureName.replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 80) || 'feature'
+      let safe = stem
+      for (let suffix = 2; usedNames.has(safe.toLowerCase()); suffix++) safe = stem + '_' + suffix
+      usedNames.add(safe.toLowerCase())
+      const ext = FORMAT_EXT[v.format] || 'tif'
+      const dir = (v.save_path ?? '').trim()
+      let saveOverride = dir
+      const isFolderOut = v.format === 'tiles' || v.format === 'pbf'
+      if (dir && !isFolderOut) {
+        const sep = dir.includes('\\') ? '\\' : '/'
+        const fname = `${safe}.${ext}`
+        saveOverride = dir.endsWith(sep) ? `${dir}${fname}` : `${dir}${sep}${fname}`
+      } else if (dir && isFolderOut) {
+        const sep = dir.includes('\\') ? '\\' : '/'
+        saveOverride = dir.endsWith(sep) ? `${dir}${safe}` : `${dir}${sep}${safe}`
+      }
+      const overridden = {
+        ...v,
+        save_path: saveOverride,
+        task_name: `${(v.task_name && v.task_name.trim()) || ''} - ${perFeatureName}`.replace(/^ - /, ''),
+      }
+      try {
+        await submitMutation.mutateAsync({ ...overridden, feature, batch })
+        created++
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error)
+        if (reason === '__user_cancelled__') break
+        failures.push({ name: perFeatureName, reason })
+      }
+    }
+    if (created) {
+      void qc.invalidateQueries({ queryKey: ['active-tasks'] })
+      void qc.invalidateQueries({ queryKey: ['resumable-tasks'] })
+      toast.success(t('batch.toast.created', { count: created }))
+    }
+    if (failures.length) setSplitFailures(failures)
+    else if (created) useAppStore.getState().setTab('history')
   })
 
   const pickSavePath = async () => {
@@ -706,6 +731,16 @@ export function ImageryPage({ mode = 'imagery', historyProvider, historySelector
   const polygon = useSelectionStore((s) => s.polygon)
   const bounds = useSelectionStore((s) => s.bounds)
 
+  const selectionAreas = useSelectionStore(s => s.areas)
+  const estimateRings = useMemo(() => {
+    if (!effectiveCropToShape || !polygon) return null
+    const grouped = selectionAreas && (format === 'geotiff' || format === 'png') ? selectionAreas : null
+    const vertices = grouped ? grouped.reduce((n, part) => n + part.reduce((sum, ring) => sum + ring.length, 0), 0)
+      : polygon.reduce((n, ring) => n + ring.length, 0)
+    // Keep multi-million-point imports out of the WebView IPC serializer while configuring the form.
+    if (vertices > 50_000) return null
+    return grouped ? grouped.flatMap(part => part.map(ring => ring.map(([lng, lat]) => ({ lng, lat })))) : polygon
+  }, [effectiveCropToShape, format, polygon, selectionAreas])
   const showGcj02 = !isDemMode && GCJ02_SOURCES.has(source)
   const areaKm2 = bounds ? estimateAreaKm2(bounds) : null
 
@@ -720,6 +755,7 @@ export function ImageryPage({ mode = 'imagery', historyProvider, historySelector
       const zMax = zoomMax > zoom ? zoomMax : null
       estimateDownload(bounds, zoom, format, effectiveCropToShape, zMax, sortedLevels, {
         sourceId: source,
+        polygon: estimateRings,
         buildPyramid: format === 'geotiff' ? buildPyramid : false,
         compression: format === 'geotiff' ? compression : 'none',
       })
@@ -735,7 +771,7 @@ export function ImageryPage({ mode = 'imagery', historyProvider, historySelector
       window.clearTimeout(handle)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bounds, zoom, zoomMax, sortedLevels, format, cropToShape, polygon, source, compression, buildPyramid,
+  }, [bounds, zoom, zoomMax, sortedLevels, format, cropToShape, estimateRings, source, compression, buildPyramid,
     settingsQuery.data?.memory_budget_mb, settingsQuery.data?.tile_count_warning])
 
   // 注意：此处不再用 useEffect[source, mode] 写 store，因为 useWatch 是异步更新
@@ -759,7 +795,7 @@ export function ImageryPage({ mode = 'imagery', historyProvider, historySelector
       compression: compression as 'none' | 'lzw' | 'deflate' | 'jpeg75',
       buildPyramid: !!buildPyramid,
       generateSidecars: !!generateSidecars,
-      cropToShape: effectiveCropToShape,
+      cropToShape,
       concurrency,
     })
   }, [
@@ -774,7 +810,7 @@ export function ImageryPage({ mode = 'imagery', historyProvider, historySelector
     compression,
     buildPyramid,
     generateSidecars,
-    effectiveCropToShape,
+    cropToShape,
     concurrency,
   ])
 
@@ -835,6 +871,17 @@ export function ImageryPage({ mode = 'imagery', historyProvider, historySelector
         }
       />
 
+      <Dialog open={splitFailures.length > 0} onOpenChange={(open) => { if (!open) setSplitFailures([]) }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('dispatch.failedTitle', { count: splitFailures.length })}</DialogTitle>
+            <DialogDescription>{t('dispatch.failedHint')}</DialogDescription>
+          </DialogHeader>
+          <ul className="max-h-64 space-y-2 overflow-auto text-sm">
+            {splitFailures.map(({ name, reason }, index) => <li key={index}><strong>{name}</strong> · {reason}</li>)}
+          </ul>
+        </DialogContent>
+      </Dialog>
       {historySelector}
       <form className="space-y-3">
         <PanelSection
@@ -1023,7 +1070,7 @@ export function ImageryPage({ mode = 'imagery', historyProvider, historySelector
                   <div>
                     {t('download.estimate.tiles')}
                     <Badge variant="secondary" className="ml-1">
-                      {estimate.tile_count.toLocaleString(i18n.resolvedLanguage)}
+                      {effectiveCropToShape && polygon && !estimateRings ? '≤ ' : ''}{estimate.tile_count.toLocaleString(i18n.resolvedLanguage)}
                     </Badge>
                   </div>
                   <div>
@@ -1210,7 +1257,7 @@ export function ImageryPage({ mode = 'imagery', historyProvider, historySelector
             type="button"
             className="flex-1 shadow-sm"
             onClick={onSubmit}
-            disabled={submitMutation.isPending || sourcesLoading}
+            disabled={form.formState.isSubmitting || submitMutation.isPending || sourcesLoading}
           >
             {submitMutation.isPending ? (
               <Loader2 className="mr-1.5 size-4 animate-spin" />

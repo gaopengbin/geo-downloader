@@ -43,7 +43,8 @@ import {
   recommendNameField,
   sanitizeFilename,
 } from './batch-utils'
-import { featureAreaKm2 } from '@/lib/geo-area'
+import { buildSelectionCropPolygon } from '@/features/download/crop-utils'
+import { featureAreaKm2, polygonCoordinates } from '@/lib/geo-area'
 import type { DownloadRequest } from '@/types/api'
 
 const INDEX_FIELD = '__index__'
@@ -61,6 +62,7 @@ export function BatchDialog() {
   const close = useBatchStore((s) => s.close)
   const setExternalSelection = useSelectionStore((s) => s.setExternalSelection)
   const params = useImageryParamsStore()
+  const cropEnabled = params.cropToShape && ['geotiff', 'png', 'tiles'].includes(params.format)
   const qc = useQueryClient()
 
   const open = features != null && stage != null
@@ -101,7 +103,9 @@ export function BatchDialog() {
         if (p.lng < w) w = p.lng
       }
     }
-    setExternalSelection({ bounds: { north: n, south: s, east: e, west: w }, polygon: rings })
+    setExternalSelection({ bounds: { north: n, south: s, east: e, west: w }, polygon: rings,
+      areas: features.flatMap(f => f.geometry ? polygonCoordinates(f.geometry) : []),
+    })
     toast.success(t('batch.toast.merged', { count: features.length }))
     close()
   }
@@ -209,7 +213,10 @@ export function BatchDialog() {
         failed++
         return
       }
-      const polygon = extractFeaturePolygon(task.feature)
+      const rings = extractFeaturePolygon(task.feature)
+      const polygon = rings && buildSelectionCropPolygon(bbox, rings,
+        params.cropToShape && ['geotiff', 'png', 'tiles'].includes(params.format), params.format,
+        task.feature.geometry ? polygonCoordinates(task.feature.geometry) : null)
       const request: DownloadRequest = {
         bounds: bbox,
         zoom: params.zoom,
@@ -220,8 +227,8 @@ export function BatchDialog() {
         concurrency: params.concurrency,
         proxy,
         tianditu_token: tiandituToken,
-        crop_to_shape: params.cropToShape && polygon != null,
-        polygon: params.cropToShape && polygon ? polygon : null,
+        crop_to_shape: polygon != null,
+        polygon,
         compression: params.format === 'geotiff' ? params.compression : 'none',
         build_pyramid: params.format === 'geotiff' && params.buildPyramid,
         generate_sidecars: params.format === 'geotiff' && params.generateSidecars,
@@ -451,7 +458,7 @@ export function BatchDialog() {
                 format: params.format,
                 compression: params.format === 'geotiff' ? ` / ${params.compression}` : '',
                 concurrency: params.concurrency,
-                crop: params.cropToShape ? t('batch.crop') : '',
+                crop: cropEnabled ? t('batch.crop') : '',
               })}
             </div>
           )}

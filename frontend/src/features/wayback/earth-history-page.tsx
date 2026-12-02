@@ -36,6 +36,7 @@ export function EarthHistoryPage({ historySelector }: { historySelector?: ReactN
   useTaskUpdates()
   const client = useQueryClient()
   const bounds = useSelectionStore((s) => s.bounds)
+  const areas = useSelectionStore(s => s.areas)
   const polygon = useSelectionStore((s) => s.polygon)
   const view = useWaybackStore((s) => s.earthView)
   const selectedDate = useWaybackStore((s) => s.earthDate)
@@ -101,7 +102,7 @@ export function EarthHistoryPage({ historySelector }: { historySelector?: ReactN
       return createDownloadTask({ source: preview.source.id, bounds, zoom, zoom_levels: [zoom], zoom_max: null,
         format, save_path: destination, concurrency: 2, proxy: proxyKey ?? null, tianditu_token: token,
         overlay_sources: overlays.length ? overlays : null,
-        crop_to_shape: true, polygon: buildSelectionCropPolygon(bounds, polygon, true), compression: format === 'geotiff' ? compression : 'none',
+        crop_to_shape: true, polygon: buildSelectionCropPolygon(bounds, polygon, true, format, areas), compression: format === 'geotiff' ? compression : 'none',
         build_pyramid: false, generate_sidecars: format === 'geotiff' }, `Google Earth ${date} z${zoom}`, preview.source.name)
     },
     onSuccess: (result) => { setDownloadTaskId(result.task_id); toast.success(t('wayback.toast.taskCreated')); void client.invalidateQueries({ queryKey: ['active-tasks'] }) },

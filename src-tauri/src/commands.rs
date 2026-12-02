@@ -761,11 +761,12 @@ pub fn estimate_download(
     source_id: Option<String>,
     build_pyramid: Option<bool>,
     compression: Option<String>,
+    polygon: Option<Vec<Vec<PolygonCoord>>>,
 ) -> EstimateResult {
     let settings = SettingsManager::new().and_then(|m| m.get()).unwrap_or_default();
     estimate_download_with_settings(
         bounds, zoom, zoom_max, format, crop_to_shape, zoom_levels, source_id,
-        build_pyramid, compression, &settings,
+        build_pyramid, compression, polygon.as_deref(), &settings,
     )
 }
 
@@ -779,6 +780,7 @@ fn estimate_download_with_settings(
     source_id: Option<String>,
     build_pyramid: Option<bool>,
     compression: Option<String>,
+    polygon: Option<&[Vec<PolygonCoord>]>,
     settings: &AppSettings,
 ) -> EstimateResult {
     let z_min = zoom;
@@ -805,10 +807,15 @@ fn estimate_download_with_settings(
         .unwrap_or(SourceKind::Satellite);
 
     // 跨级总瓦片数（按指定级别求和）+ 按级别加权的下载流量
+    let fmt = format.as_deref().unwrap_or("geotiff");
+    let has_crop = crop_to_shape.unwrap_or(false);
+    let format_class_export = ExportFormat::from_str(fmt);
+    let mut grid_tiles: u64 = 0;
     let mut tile_count: u32 = 0;
     let mut tile_download_mb: f64 = 0.0;
     for z in &levels {
-        let n = tile::estimate_tile_count(&bounds, *z);
+        grid_tiles += u64::from(tile::estimate_tile_count(&bounds, *z));
+        let n = crop_coverage(bounds, *z, has_crop, &format_class_export, polygon).count();
         tile_count = tile_count.saturating_add(n);
         tile_download_mb += (n as f64 * avg_tile_size_kb(kind, *z)) / 1024.0;
     }
@@ -817,10 +824,6 @@ fn estimate_download_with_settings(
 
     let large_download_warning_tiles = settings.tile_count_warning;
 
-    // 内存预算检查
-    let fmt = format.as_deref().unwrap_or("geotiff");
-    let has_crop = crop_to_shape.unwrap_or(false);
-    let format_class_export = ExportFormat::from_str(fmt);
     let is_geotiff = format_class_export == ExportFormat::GeoTiff;
     let is_tile_pack = matches!(
         format_class_export,
@@ -836,7 +839,8 @@ fn estimate_download_with_settings(
     let pyramid_mul = if pyramid_on { 1.33 } else { 1.0 };
     let comp_mul = compression_ratio(kind, comp);
     let channels = if has_crop { 4.0 } else { 3.0 };
-    let raw_rgb_mb = tile_count as f64 * 256.0 * 256.0 * channels / (1024.0 * 1024.0);
+    let raster_tiles = if format_class_export == ExportFormat::Tiles { u64::from(tile_count) } else { grid_tiles };
+    let raw_rgb_mb = raster_tiles as f64 * 256.0 * 256.0 * channels / (1024.0 * 1024.0);
 
     let estimated_output_mb: f64 = if is_geotiff {
         raw_rgb_mb * pyramid_mul * comp_mul
@@ -943,7 +947,8 @@ fn check_download_disk_space(request: &DownloadRequest, check_path: &Path, avail
         // Both tile acquisition and the TIFF writer monitor their actual volumes.
         return crate::fs_util::check_write_space(available, 0);
     }
-    let estimate = estimate_download(
+    let settings = SettingsManager::new().and_then(|m| m.get()).unwrap_or_default();
+    let estimate = estimate_download_with_settings(
         request.bounds,
         request.zoom,
         request.zoom_max,
@@ -953,6 +958,7 @@ fn check_download_disk_space(request: &DownloadRequest, check_path: &Path, avail
         Some(request.source.clone()),
         Some(request.build_pyramid),
         Some(request.compression.clone()),
+        request.polygon.as_deref(), &settings,
     );
     let is_raw = matches!(
         ExportFormat::from_str(&request.format),
@@ -984,6 +990,27 @@ pub struct CreateTaskResult {
     pub tile_count: u32,
 }
 
+fn request_levels(request: &DownloadRequest) -> Vec<u8> {
+    let mut levels: Vec<_> = request.zoom_levels.iter().flatten().copied().filter(|z| (1..=22).contains(z)).collect();
+    levels.sort_unstable();
+    levels.dedup();
+    if levels.is_empty() { levels.extend(request.zoom..=request.zoom_max.unwrap_or(request.zoom).max(request.zoom)); }
+    levels
+}
+
+fn request_coverage(request: &DownloadRequest, zoom: u8) -> crate::tile_coverage::TileCoverage {
+    crop_coverage(request.bounds, zoom, request.crop_to_shape, &ExportFormat::from_str(&request.format), request.polygon.as_deref())
+}
+
+fn crop_coverage(bounds: Bounds, zoom: u8, crop: bool, format: &ExportFormat, rings: Option<&[Vec<PolygonCoord>]>) -> crate::tile_coverage::TileCoverage {
+    let clipped = crop && matches!(format, ExportFormat::GeoTiff | ExportFormat::Png | ExportFormat::Tiles);
+    crate::tile_coverage::TileCoverage::new(bounds, zoom, if clipped { rings } else { None }, *format == ExportFormat::Tiles)
+}
+
+fn requested_tile_count(request: &DownloadRequest) -> u32 {
+    request_levels(request).iter().map(|z| request_coverage(request, *z).count()).fold(0, u32::saturating_add)
+}
+
 /// 创建下载任务（非阻塞，立即返回 task_id）
 #[tauri::command]
 pub async fn create_download_task(
@@ -1009,24 +1036,8 @@ pub async fn create_download_task(
     }).ok_or_else(|| format!("未知图源或历史计划不可用: {}", request.source))?;
     validate_offline_sources(&request, &source)?;
     
-    // 估算瓦片数：优先按离散级别集合求和，否则按 zoom..=zoom_max 区段求和
-    let z_min = request.zoom;
-    let z_max = request.zoom_max.unwrap_or(z_min).max(z_min);
-    let tile_count = if let Some(levels) = request
-        .zoom_levels
-        .as_ref()
-        .filter(|l| !l.is_empty())
-    {
-        let mut v: Vec<u8> = levels.iter().copied().filter(|z| (1..=22).contains(z)).collect();
-        v.sort_unstable();
-        v.dedup();
-        v.iter()
-            .map(|z| tile::estimate_tile_count(&request.bounds, *z))
-            .fold(0u32, |acc, n| acc.saturating_add(n))
-    } else {
-        tile::estimate_tile_count_range(&request.bounds, z_min, z_max)
-    };
-    
+    let tile_count = requested_tile_count(&request);
+
     // 生成任务 ID
     let task_id = uuid::Uuid::new_v4().to_string();
     let work_dir = crate::task::task_work_dir(&task_id, &request);
@@ -1275,8 +1286,9 @@ async fn execute_zoom_level(
     }
     
     // 获取瓦片列表
-    let mut tiles = tile::tiles_in_bounds(&request.bounds, current_zoom).peekable();
-    let actual_count = tile::estimate_tile_count(&request.bounds, current_zoom);
+    let coverage = request_coverage(request, current_zoom);
+    let mut tiles = coverage.tiles().peekable();
+    let actual_count = coverage.count();
     let (x_min, y_min, x_max, y_max, cols, rows) = tile::get_tile_matrix_size(&request.bounds, current_zoom);
     task_log(app, tm, task_id, "INFO", &format!(
         "瓦片数量: {}，矩阵: {}列×{}行，范围: x[{}-{}] y[{}-{}]",
@@ -2158,30 +2170,13 @@ async fn execute_download_task(
         }
     }
 
-    let z_min = request.zoom;
-    let z_max = request.zoom_max.unwrap_or(z_min).max(z_min);
-    // 优先使用离散级别集合（任意级别多选），否则退化为 z_min..=z_max 连续区段
-    let zooms: Vec<u8> = if let Some(levels) = request
-        .zoom_levels
-        .as_ref()
-        .filter(|l| !l.is_empty())
-    {
-        let mut v: Vec<u8> = levels.iter().copied().filter(|z| (1..=22).contains(z)).collect();
-        v.sort_unstable();
-        v.dedup();
-        if v.is_empty() { (z_min..=z_max).collect() } else { v }
-    } else {
-        (z_min..=z_max).collect()
-    };
+    let zooms = request_levels(&request);
     let multi_zoom = zooms.len() > 1;
     let per_level_counts: Vec<u32> = zooms
         .iter()
-        .map(|z| tile::estimate_tile_count(&request.bounds, *z))
+        .map(|z| request_coverage(&request, *z).count())
         .collect();
-    let total_tiles = per_level_counts
-        .iter()
-        .fold(0u32, |acc, n| acc.saturating_add(*n))
-        .max(tile_count);
+    let total_tiles = tile_count;
     let total_for_progress = total_tiles.max(1);
 
     task_log(app, tm, task_id, "INFO", "=== 任务开始 ===");
@@ -2345,7 +2340,7 @@ async fn execute_download_task(
     let size_mb = total_file_size as f64 / 1024.0 / 1024.0;
     let mut done_msg = format!("=== 任务完成 === 文件大小: {:.1} MB，总耗时: {:.1}s", size_mb, total_elapsed.as_secs_f64());
     if multi_zoom {
-        done_msg.push_str(&format!("，级别: z{}~z{}", z_min, z_max));
+        done_msg.push_str(&format!("，级别: z{}~z{}", zooms[0], zooms[zooms.len() - 1]));
     }
     if no_data_total > 0 {
         done_msg.push_str(&format!("，无数据瓦片: {}", no_data_total));
@@ -2789,7 +2784,9 @@ pub async fn resume_task(
         .ok_or_else(|| "未找到可恢复的任务".to_string())?;
     let regroup = batch.is_some();
     let slots = task_manager.resume_batch_slots(&mut persisted.batch, batch)?;
-    if regroup {
+    let updated_count = requested_tile_count(&persisted.request);
+    if regroup || persisted.tile_count != updated_count {
+        persisted.tile_count = updated_count;
         crate::task::save_task_file(&persisted)?;
     }
 
@@ -3314,7 +3311,7 @@ pub async fn export_partial_task(
     refresh_task_tianditu_token(&mut request, &current_settings);
     let task_name = persisted.task_name.clone();
     let source_name = persisted.source_name.clone();
-    let total_estimated = persisted.tile_count;
+    let total_estimated = requested_tile_count(&request);
     let save_path = request
         .save_path
         .clone()
@@ -3421,7 +3418,10 @@ pub async fn export_partial_task(
                 Some(format!("强制导出 z{}（{}/{}）", zoom, idx + 1, zooms.len())),
             );
 
-            let tile_files = scan_temp_dir_for_zoom(&base_temp_dir, *zoom, multi_zoom);
+            let mut tile_files = scan_temp_dir_for_zoom(&base_temp_dir, *zoom, multi_zoom);
+            if req_clone.crop_to_shape && req_clone.polygon.is_some() {
+                request_coverage(&req_clone, *zoom).retain_cached(&mut tile_files);
+            }
             if tile_files.is_empty() {
                 task_log(&app_clone, &tm_arc, &tid, "WARN", &format!(
                     "z{} 临时目录无可用瓦片，跳过", zoom
@@ -4838,11 +4838,7 @@ pub async fn create_wayback_task(
     let save_path = request.save_path.clone()
         .ok_or_else(|| "未指定保存路径".to_string())?;
 
-    let tile_count = tile::estimate_tile_count_range(
-        &request.bounds,
-        request.zoom,
-        request.zoom_max.unwrap_or(request.zoom).max(request.zoom),
-    );
+    let tile_count = requested_tile_count(&request);
     let task_id = uuid::Uuid::new_v4().to_string();
     let work_dir = crate::task::task_work_dir(&task_id, &request);
     ensure_download_disk_space(&request, &save_path, work_dir.as_deref())?;
@@ -5056,6 +5052,8 @@ pub struct WaybackIncrementalRequest {
     pub crop_to_shape: bool,
     #[serde(default)]
     pub polygon: Option<Vec<PolygonCoord>>,
+    #[serde(default)]
+    pub polygons: Option<Vec<Vec<PolygonCoord>>>,
     #[serde(default = "default_compression")]
     pub compression: String,
     #[serde(default)]
@@ -5090,6 +5088,7 @@ pub async fn download_wayback_incremental(
 ) -> Result<WaybackIncrementalResult, String> {
     let _work = crate::update_download::begin_work()?;
     let mut task_ids = Vec::new();
+    let polygon = req.polygons.or_else(|| req.polygon.map(|ring| vec![ring]));
     for fp in req.footprints {
         let safe_source = fp.source_name.replace([' ', '/', '\\'], "_");
         let default_task_name = format!(
@@ -5114,7 +5113,7 @@ pub async fn download_wayback_incremental(
             (fp.resolution_m * 100.0).round() as i64,
             ext_of(&req.save_path).unwrap_or_else(|| req.format.clone()),
         );
-        let polygon = req.polygon.as_ref().map(|p| vec![p.clone()]);
+        let polygon = polygon.clone();
         let download_request = DownloadRequest {
             bounds: req.bounds.clone(),
             zoom: req.zoom,
@@ -5442,7 +5441,7 @@ mod memory_budget_tests {
         estimate_download_with_settings(
             bounds, zoom, None, Some(format.to_string()), Some(false), None,
             Some("google_satellite".to_string()), Some(false), Some("lzw".to_string()),
-            &AppSettings::default(),
+            None, &AppSettings::default(),
         )
     }
 
@@ -5476,7 +5475,7 @@ mod memory_budget_tests {
         })).unwrap();
         let estimate = estimate_download_with_settings(bounds, 18, None, Some(req.format.clone()),
             Some(true), None, Some(req.source.clone()), Some(false), Some(req.compression.clone()),
-            &AppSettings::default());
+            None, &AppSettings::default());
         assert_eq!(estimate.tile_count, 411_792);
         let peak_gib = (estimate.tile_download_mb + estimate.estimated_output_mb) / 1024.0;
         assert_eq!(format!("{peak_gib:.1}"), "117.1");
@@ -5525,7 +5524,7 @@ mod memory_budget_tests {
                 let result = estimate_download_with_settings(
                     bounds, 11, Some(12), Some(format.to_string()), Some(false), levels,
                     Some("google_satellite".to_string()), Some(false), Some("lzw".to_string()),
-                    &AppSettings::default(),
+                    None, &AppSettings::default(),
                 );
                 assert_eq!(result.tile_count, 603_018);
                 assert_eq!((result.cols, result.rows), (702, 687));
@@ -5549,7 +5548,7 @@ mod memory_budget_tests {
             settings.tile_count_warning = tiles;
             estimate_download_with_settings(
                 bounds, 17, None, Some("jpeg".to_string()), Some(false), None,
-                None, None, None, &settings,
+                None, None, None, None, &settings,
             )
         };
         let warned = run(1, 1);

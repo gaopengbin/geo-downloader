@@ -13,6 +13,7 @@ import type {
   DownloadResult,
   Nullable,
   OutputFormat,
+  Polygon,
   TileProbeResult,
 } from '@/types/api'
 
@@ -24,6 +25,7 @@ export function estimateDownload(
   zoomMax: Nullable<number> = null,
   zoomLevels: Nullable<number[]> = null,
   options: {
+    polygon?: Nullable<Polygon>
     sourceId?: Nullable<string>
     buildPyramid?: Nullable<boolean>
     compression?: Nullable<string>
@@ -36,6 +38,7 @@ export function estimateDownload(
     zoomLevels,
     format: format || null,
     cropToShape,
+    polygon: options.polygon ?? null,
     sourceId: options.sourceId ?? null,
     buildPyramid: options.buildPyramid ?? null,
     compression: options.compression ?? null,

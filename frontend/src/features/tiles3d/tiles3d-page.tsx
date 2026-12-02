@@ -17,7 +17,7 @@ import { RegionSelector } from '@/features/region/region-selector'
 import { useMultiFeatureSubmit } from '@/features/region/use-multi-feature-submit'
 import { DispatchModeRadio } from '@/features/region/dispatch-mode-radio'
 import { getSettings, saveSettings } from '@/features/settings/settings-api'
-import { selectedAreas, useSelectionStore } from '@/store/selection-store'
+import { selectedAreas, useSelectionStore, type ImportedFeature } from '@/store/selection-store'
 import { useAppStore } from '@/store/app-store'
 
 import {
@@ -46,8 +46,8 @@ function timestampNow() {
   return new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14)
 }
 
-function buildPolygonCoords(): number[][][][] | null {
-  const selection = useSelectionStore.getState()
+function buildPolygonCoords(feature?: ImportedFeature): number[][][][] | null {
+  const selection = feature ? { bounds: feature.bounds, polygon: feature.rings, areas: feature.areas ?? null } : useSelectionStore.getState()
   const areas = selectedAreas(selection)
   if (areas?.length) return areas
   const { bounds } = selection
@@ -179,9 +179,9 @@ export function Tiles3dPage() {
 
   // 下载
   const downloadMutation = useMutation({
-    mutationFn: async (args: { saveDir: string; nameOverride?: string }) => {
+    mutationFn: async (args: { saveDir: string; nameOverride?: string; feature?: ImportedFeature }) => {
       if (!source) throw new Error(t('tiles3d.sourceRequired'))
-      const coords = buildPolygonCoords()
+      const coords = buildPolygonCoords(args.feature)
       const baseName = taskName.trim() || `3dtiles_${timestampNow()}`
       const finalTaskName = args.nameOverride
         ? `${baseName} - ${args.nameOverride}`
@@ -237,10 +237,10 @@ export function Tiles3dPage() {
     }
     if (!dir) return
     try {
-      await dispatchCtx.runSubmit(async (perFeatureName) => {
+      await dispatchCtx.runSubmit(async (feature) => {
         await downloadMutation.mutateAsync({
           saveDir: dir,
-          nameOverride: perFeatureName,
+          nameOverride: feature?.name, feature,
         })
       })
     } catch {

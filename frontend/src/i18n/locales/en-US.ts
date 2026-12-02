@@ -780,6 +780,8 @@ const enUS = {
     confirm: 'Import {{count}} selected features',
   },
   dispatch: {
+    failedTitle: 'Could not create tasks for {{count}} features',
+    failedHint: 'Successfully submitted tasks are available in the Download Center.',
     title: 'Multiple feature download ({{count}} imported)',
     merge: 'Merge',
     mergeHint: 'Download the combined extent as one task and one output file',
