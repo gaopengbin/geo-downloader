@@ -171,39 +171,26 @@ pub fn get_tile_sources(tianditu_token: Option<&str>) -> HashMap<String, TileSou
         },
     );
 
-    sources.insert(
-        "carto_light".to_string(),
-        TileSource {
+    for (id, name, style) in [
+        ("carto_light", "Carto Light", "light_all"),
+        ("carto_dark", "Carto Dark", "dark_all"),
+    ] {
+        let mut url = format!("https://{{s}}.basemaps.cartocdn.com/{style}/{{z}}/{{x}}/{{y}}.png");
+        if let Some(key) = option_env!("GEOD_CARTO_BASEMAP_KEY").map(str::trim).filter(|k| !k.is_empty()) {
+            url.push_str("?key=");
+            url.push_str(&urlencoding::encode(key));
+        }
+        sources.insert(id.to_string(), TileSource {
             cache_namespace: None,
             headers: Default::default(),
-            id: "carto_light".to_string(),
-            name: "Carto Light".to_string(),
-            url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png".to_string(),
-            subdomains: vec!["a", "b", "c", "d"]
-                .into_iter()
-                .map(String::from)
-                .collect(),
+            id: id.to_string(),
+            name: name.to_string(),
+            url,
+            subdomains: ["a", "b", "c", "d"].into_iter().map(String::from).collect(),
             max_zoom: 19,
-            attribution: "© CARTO".to_string(),
-        },
-    );
-
-    sources.insert(
-        "carto_dark".to_string(),
-        TileSource {
-            cache_namespace: None,
-            headers: Default::default(),
-            id: "carto_dark".to_string(),
-            name: "Carto Dark".to_string(),
-            url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png".to_string(),
-            subdomains: vec!["a", "b", "c", "d"]
-                .into_iter()
-                .map(String::from)
-                .collect(),
-            max_zoom: 19,
-            attribution: "© CARTO".to_string(),
-        },
-    );
+            attribution: "© OpenStreetMap contributors, © CARTO".to_string(),
+        });
+    }
 
     sources.insert(
         "arcgis_topo".to_string(),
@@ -450,3 +437,26 @@ pub const USER_AGENTS: &[&str] = &[
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0",
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn carto_previews_use_the_release_key_for_both_styles() {
+        let expected = option_env!("GEOD_CARTO_BASEMAP_KEY")
+            .map(str::trim)
+            .filter(|key| !key.is_empty());
+        let sources = get_tile_sources(None);
+        for (id, style) in [("carto_light", "light_all"), ("carto_dark", "dark_all")] {
+            let sample = sources[id].url.replace("{s}", "a")
+                .replace("{z}", "12").replace("{x}", "1205").replace("{y}", "1539");
+            let url = reqwest::Url::parse(&sample).expect("valid CARTO tile template");
+            assert_eq!(url.host_str(), Some("a.basemaps.cartocdn.com"));
+            assert_eq!(url.path(), format!("/{style}/12/1205/1539.png"));
+            let keys: Vec<_> = url.query_pairs().filter(|(name, _)| name == "key").collect();
+            assert_eq!(keys.len(), usize::from(expected.is_some()));
+            assert!(keys.first().map(|(_, v)| v.as_ref()) == expected, "wrong key for {id}");
+        }
+    }
+}

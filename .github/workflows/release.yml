@@ -177,12 +177,17 @@ jobs:
         # 用 binstall 拉预编译二进制（秒级），替代 cargo install 从源码编译（~10 分钟）
         run: cargo binstall -y --locked tauri-cli@^2
 
-      - name: Build and verify production frontend configuration
+      - name: Build and verify production desktop configuration
         shell: bash
         env:
+          GEOD_CARTO_BASEMAP_KEY: ${{ secrets.GEOD_CARTO_BASEMAP_KEY }}
           VITE_TELEMETRY_ENDPOINT: https://laogao.xyz/geod-telemetry/v1/events
         run: |
           set -euo pipefail
+          if [[ ! "$GEOD_CARTO_BASEMAP_KEY" =~ [^[:space:]] ]]; then
+            echo "::error::The GeoD CARTO basemap key is missing from release settings."
+            exit 1
+          fi
           cargo tauri build --target ${{ matrix.target }} -- --locked
           grep -Fq "$VITE_TELEMETRY_ENDPOINT" frontend/dist/assets/*.js
 
@@ -190,6 +195,7 @@ jobs:
         shell: bash
         env:
           RELEASE_TARGET: ${{ matrix.target }}
+          GEOD_CARTO_BASEMAP_KEY: ${{ secrets.GEOD_CARTO_BASEMAP_KEY }}
         run: |
           set -euo pipefail
           host=$(rustc -vV | sed -n 's/^host: //p' | tr -d '\r')
