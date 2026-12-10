@@ -4,7 +4,7 @@ use chrono::Local;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 pub use crate::pause_control::PauseControl;
 use tokio_util::sync::CancellationToken;
@@ -86,6 +86,7 @@ struct TaskEntry {
     cancel_token: CancellationToken,
     pause_control: PauseControl,
     logs: Vec<TaskLog>,
+    queue_order: u64,
     waiting_for_batch: bool,
     committing_output: bool,
     worker_done: CancellationToken,
@@ -112,6 +113,15 @@ pub struct BatchOptions {
 pub(crate) struct BatchSlots {
     limit: usize,
     permits: tokio::sync::Semaphore,
+    pub(crate) waiters: Arc<AtomicUsize>,
+}
+
+struct WaitingForPermit<'a>(&'a AtomicUsize);
+
+impl Drop for WaitingForPermit<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
+    }
 }
 
 impl BatchSlots {
@@ -126,6 +136,8 @@ impl BatchSlots {
                 _ = cancel.cancelled() => return Err("任务已取消".into()),
                 _ = pause.wait_if_paused() => {}
             }
+            self.waiters.fetch_add(1, Ordering::Relaxed);
+            let _waiting = WaitingForPermit(&self.waiters);
             let permit = tokio::select! {
                 biased;
                 _ = cancel.cancelled() => return Err("任务已取消".into()),
@@ -201,6 +213,7 @@ impl TaskManager {
         let slots = Arc::new(BatchSlots {
             limit: batch.limit,
             permits: tokio::sync::Semaphore::new(batch.limit),
+            waiters: Arc::default(),
         });
         batches.insert(batch.id.clone(), Arc::downgrade(&slots));
         Ok(Some(slots))
@@ -209,9 +222,27 @@ impl TaskManager {
     pub(crate) fn resume_batch_slots(
         &self, saved: &mut Option<BatchOptions>, requested: Option<BatchOptions>,
     ) -> Result<Option<Arc<BatchSlots>>, String> {
+        if let Some(original) = saved.as_ref() {
+            if let Some(active) = self.batch_slots.lock().unwrap().get(&original.id).and_then(std::sync::Weak::upgrade) {
+                return Ok(Some(active));
+            }
+        }
         let slots = self.slots_for_batch(requested.as_ref().or(saved.as_ref()))?;
         if requested.is_some() { *saved = requested; }
         Ok(slots)
+    }
+
+    pub(crate) fn queue_gap_repair(&self, id: &str) {
+        if let Some(entry) = self.tasks.lock().unwrap().get_mut(id) {
+            if entry.cancel_token.is_cancelled() { return; }
+            entry.queue_order = self.revision.fetch_add(1, Ordering::Relaxed);
+            entry.waiting_for_batch = true;
+            if !entry.pause_control.is_paused() {
+                entry.info.status = TaskStatus::Pending;
+                entry.info.message = Some("BATCH_TASK_QUEUED".into());
+            }
+        }
+        self.notify_changed(id);
     }
 
     pub(crate) fn set_batch_waiting(&self, id: &str, waiting: bool) {
@@ -362,6 +393,7 @@ impl TaskManager {
             cancel_token: cancel_token.clone(),
             pause_control: pause_control.clone(),
             logs: Vec::new(),
+            queue_order: self.revision.fetch_add(1, Ordering::Relaxed),
             waiting_for_batch: false,
             committing_output: false,
             worker_done: worker_done.clone(),
@@ -636,16 +668,16 @@ impl TaskManager {
     }
 
     pub fn get_all_tasks(&self) -> Vec<TaskInfo> {
-        self.tasks
-            .lock()
-            .unwrap()
-            .values()
-            .map(|e| {
-                let mut info = e.info.clone();
-                if let Some(pool) = e.token_pool.as_ref() { info.download_diagnostics = Some(pool.diagnostics()); }
-                info
-            })
-            .collect()
+        let tasks = self.tasks.lock().unwrap();
+        let mut entries: Vec<_> = tasks.values().collect();
+        entries.sort_unstable_by_key(|entry| entry.queue_order);
+        entries.into_iter().map(|entry| {
+            let mut info = entry.info.clone();
+            if let Some(pool) = entry.token_pool.as_ref() {
+                info.download_diagnostics = Some(pool.diagnostics());
+            }
+            info
+        }).collect()
     }
 
     pub fn has_active_tasks(&self) -> bool {
@@ -865,6 +897,47 @@ mod tests {
         assert_eq!(current_work_tiles(old.path()).unwrap(),old.path());
         assert_ne!(prepare_work_tiles(old.path(), &[changed]).unwrap(),old.path());
         assert_eq!(std::fs::read(old.path().join("1_2.png")).unwrap(), b"unverified");
+    }
+
+    #[tokio::test]
+    async fn gap_repair_joins_the_tail_of_the_original_live_batch() {
+        let dir = tempfile::tempdir().unwrap();
+        let manager = TaskManager::new_with_log_dir(dir.path().into());
+        let original = BatchOptions { id: uuid::Uuid::new_v4().to_string(), limit: 1 };
+        let slots = manager.slots_for_batch(Some(&original)).unwrap().unwrap();
+        let (repair_cancel, repair_pause) = manager.create_task(
+            "repair".into(), "Repair".into(), "test".into(), "Test".into(), 1,
+            "geotiff".into(), "repair.tif".into(), 4,
+        );
+        let (next_cancel, next_pause) = manager.create_task(
+            "next".into(), "Next".into(), "test".into(), "Test".into(), 1,
+            "geotiff".into(), "next.tif".into(), 4,
+        );
+        let running = slots.enter(&repair_cancel, &repair_pause).await.unwrap();
+        let next = slots.enter(&next_cancel, &next_pause);
+        tokio::pin!(next);
+        assert!(futures::poll!(&mut next).is_pending());
+        assert_eq!(slots.waiters.load(Ordering::Relaxed), 1);
+
+        manager.queue_gap_repair("repair");
+        let cards = manager.get_all_tasks();
+        assert_eq!(cards[0].id, "next");
+        assert_eq!(cards[1].message.as_deref(), Some("BATCH_TASK_QUEUED"));
+        let requested = BatchOptions { id: uuid::Uuid::new_v4().to_string(), limit: 2 };
+        let mut saved = Some(original.clone());
+        let same = manager.resume_batch_slots(&mut saved, Some(requested)).unwrap().unwrap();
+        assert!(Arc::ptr_eq(&slots, &same));
+        assert_eq!(saved.unwrap().id, original.id);
+
+        drop(running);
+        let repair = same.enter(&repair_cancel, &repair_pause);
+        tokio::pin!(repair);
+        assert!(futures::poll!(&mut repair).is_pending());
+        let next_permit = next.await.unwrap();
+        assert_eq!(slots.waiters.load(Ordering::Relaxed), 1);
+        drop(next_permit);
+        let _repair_permit = repair.await.unwrap();
+        assert_eq!(slots.waiters.load(Ordering::Relaxed), 0);
     }
 
     #[test]

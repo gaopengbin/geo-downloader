@@ -1243,6 +1243,7 @@ async fn execute_zoom_level(
     // Issue #31：本级别成功率低于此阈值时跳过导出，停留为待用户决策 Paused
     min_export_success_ratio: f32,
     tianditu_tokens: &Arc<crate::tianditu_tokens::TiandituTokens>,
+    repair_waiters: Option<&Arc<std::sync::atomic::AtomicUsize>>,
 ) -> Result<ZoomLevelResult, String> {
     let event_name = format!("task-progress-{}", task_id);
     let level_start = std::time::Instant::now();
@@ -1322,6 +1323,7 @@ async fn execute_zoom_level(
     tianditu_tokens.set_stage("base_download", crate::tianditu_tokens::is_tianditu_url(&source.url));
     tianditu_tokens.select_diagnostic_source(0);
     let downloader = TileDownloader::new(source.clone(), request.proxy.as_deref())?
+        .with_batch_waiters(repair_waiters)
         .with_tianditu_tokens(tianditu_tokens.clone());
     
     // 更新状态: 下载中
@@ -1497,6 +1499,7 @@ async fn execute_zoom_level(
             tianditu_tokens.select_diagnostic_source(idx+1);
             std::fs::create_dir_all(&ov_temp_dir).map_err(|e| format!("创建叠加图层临时目录失败: {}", e))?;
             let ov_dl = TileDownloader::new(ov_src.clone(), request.proxy.as_deref())?
+                .with_batch_waiters(repair_waiters)
                 .with_tianditu_tokens(tianditu_tokens.clone());
             task_log(app, tm, task_id, "INFO", &format!(
                 "开始注记 {}/{} [{}]：{} 张瓦片（检查已有文件 / 读取缓存 / 网络下载）",
@@ -1525,7 +1528,7 @@ async fn execute_zoom_level(
                     if update.log { task_log(app, tm, task_id, "INFO", &update.message); }
                 },
             ).await.or_else(|e| {
-                if cancel_token.is_cancelled() || crate::tile_policy::is_terminal_download_error(&e) { return Err(e); }
+                if cancel_token.is_cancelled() || e == crate::downloader::DEFER_GAP_REPAIR || crate::tile_policy::is_terminal_download_error(&e) { return Err(e); }
                 task_log(app, tm, task_id, "WARN", &format!("叠加图层 [{}] 下载异常: {}（本层瓦片缺失部分将被跳过）", ov_src.name, e));
                 Ok(HashMap::new())
             })?;
@@ -2126,7 +2129,8 @@ async fn execute_download_task(
     source_name: &str,
 ) -> Result<(), String> {
     // Hold the permit through download, export, pyramid generation and cleanup.
-    let _permit = enter_task_batch(slots.as_deref(), tm, task_id, cancel_token, pause_control).await?;
+    let mut permit = enter_task_batch(slots.as_deref(), tm, task_id, cancel_token, pause_control).await?;
+    let mut repair_waiters = slots.as_ref().map(|batch| &batch.waiters);
     let event_name = format!("task-progress-{}", task_id);
     validate_offline_sources(&request, &source)?;
     let app_tokens = app.clone();
@@ -2278,26 +2282,38 @@ async fn execute_download_task(
             });
         }
 
-        let result = execute_zoom_level(
-            app,
-            tm,
-            task_id,
-            cancel_token,
-            pause_control,
-            &request,
-            source.clone(),
-            &diagnostic_sources[1..],
-            *zoom,
-            level_save_path,
-            level_temp_dir,
-            progress_offset,
-            progress_span,
-            completed_offset,
-            failed_offset,
-            total_tiles,
-            min_export_success_ratio,
-            &tianditu_tokens,
-        ).await?;
+        let result = loop {
+            let attempt = execute_zoom_level(
+                app,
+                tm,
+                task_id,
+                cancel_token,
+                pause_control,
+                &request,
+                source.clone(),
+                &diagnostic_sources[1..],
+                *zoom,
+                level_save_path.clone(),
+                level_temp_dir.clone(),
+                progress_offset,
+                progress_span,
+                completed_offset,
+                failed_offset,
+                total_tiles,
+                min_export_success_ratio,
+                &tianditu_tokens,
+                repair_waiters,
+            ).await;
+            if !matches!(&attempt, Err(reason) if reason == crate::downloader::DEFER_GAP_REPAIR) {
+                break attempt?;
+            }
+            // Unwind the current level before queuing so parked repairs hold no tile maps.
+            repair_waiters = None;
+            tm.queue_gap_repair(task_id);
+            task_log(app, tm, task_id, "INFO", "本批还有任务等待下载，已保留瓦片，缺块补漏排到队尾");
+            drop(permit.take());
+            permit = enter_task_batch(slots.as_deref(), tm, task_id, cancel_token, pause_control).await?;
+        };
         if cancel_token.is_cancelled() { return Err("任务已取消".into()); }
 
         total_file_size = total_file_size.saturating_add(result.file_size);

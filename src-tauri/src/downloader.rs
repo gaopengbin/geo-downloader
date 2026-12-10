@@ -12,7 +12,7 @@ use image::RgbImage;
 use reqwest::Client;
 use std::collections::HashMap;
 use std::path::Path;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 use rand::seq::SliceRandom;
@@ -206,8 +206,17 @@ impl DownloadProgress {
     }
 }
 
+pub(crate) const DEFER_GAP_REPAIR: &str = "BATCH_DEFER_GAP_REPAIR";
+
+enum GapRetries {
+    Normal,
+    AccessProbe,
+    YieldToQueue(Arc<AtomicUsize>),
+}
+
 /// 瓦片下载器
 pub struct TileDownloader {
+    gap_retries: GapRetries,
     source: TileSource,
     client: Client,
     retry_times: u32,
@@ -312,7 +321,15 @@ impl TileDownloader {
             preview_only,
             rate_limit: Arc::new(RateLimitGate::default()),
             tianditu_tokens: None,
+            gap_retries: GapRetries::Normal,
         })
+    }
+
+    pub(crate) fn with_batch_waiters(mut self, waiters: Option<&Arc<AtomicUsize>>) -> Self {
+        if let Some(waiters) = waiters {
+            self.gap_retries = GapRetries::YieldToQueue(waiters.clone());
+        }
+        self
     }
 
     pub fn with_tianditu_tokens(mut self, tokens: Arc<TiandituTokens>) -> Self {
@@ -1154,7 +1171,11 @@ impl TileDownloader {
         ];
 
         for round in 0..MAX_RETRY_ROUNDS {
-            if failed_tiles.is_empty() { break; }
+            if failed_tiles.is_empty() || matches!(self.gap_retries, GapRetries::AccessProbe) { break; }
+            if matches!(&self.gap_retries, GapRetries::YieldToQueue(waiters) if waiters.load(Ordering::Relaxed) > 0) {
+                cache_writes.flush().await;
+                return Err(DEFER_GAP_REPAIR.into());
+            }
             if let Some(token) = cancel_token {
                 if token.is_cancelled() { return Err("任务已取消".to_string()); }
             }
@@ -1293,8 +1314,10 @@ pub async fn preflight_layer_access(
         tokens.set_stage(if index==0{"base_download"}else{"overlay_download"},tianditu_tokens::is_tianditu_url(&source.url));tokens.select_diagnostic_source(index);
         let path=if index==0{directory.to_path_buf()}else{directory.join(format!("__overlay_{}",index-1))};
         std::fs::create_dir_all(&path).map_err(|_|"TILE_STORAGE_FAILED: 无法创建图层缓存目录；请检查保存位置和访问权限。".to_owned())?;
-        let result=TileDownloader::new(source.clone(),proxy)?.with_tianditu_tokens(tokens.clone())
-            .download_tiles(vec![sample.clone()],1,&path,cancel,pause,|_|{}).await;
+        let mut probe = TileDownloader::new(source.clone(),proxy)?.with_tianditu_tokens(tokens.clone());
+        // Transient sample failures are retried by the actual layer download.
+        probe.gap_retries = GapRetries::AccessProbe;
+        let result=probe.download_tiles(vec![sample.clone()],1,&path,cancel,pause,|_|{}).await;
         if let Err(error)=result{
             if cancel.is_some_and(CancellationToken::is_cancelled){return Err(error);}
             if tile_policy::is_terminal_download_error(&error){
@@ -1531,6 +1554,31 @@ mod tests {
         let resumed = downloader.download_tiles(tiles, 1, dir.path(), None, None, |_| {}).await.unwrap();
         assert_eq!(resumed.len(), 3); assert_eq!(requests.load(Ordering::SeqCst), before);
         server.abort();
+    }
+
+    #[tokio::test]
+    async fn queued_work_defers_transient_repairs_but_preserves_no_data_and_access_errors() {
+        for (status, expected) in [
+            ("500 Internal Server Error", DEFER_GAP_REPAIR),
+            ("404 Not Found", "无可用数据"),
+            ("403 Forbidden", "TILE_ACCESS_DENIED"),
+        ] {
+            let (url, requests, server) = mock_tile_server(wire(status, "", b"unavailable")).await;
+            let waiters = Arc::new(AtomicUsize::new(1));
+            let mut downloader = TileDownloader::new(custom_source(&url), None)
+                .unwrap().with_batch_waiters(Some(&waiters));
+            downloader.client = Client::builder().no_proxy().build().unwrap();
+            downloader.retry_times = 0;
+            let dir = tempfile::tempdir().unwrap();
+            let download = downloader.download_tiles(
+                vec![TileCoord { x: 0, y: 0, z: 1 }], 1, dir.path(), None, None, |_| {},
+            );
+            let error = tokio::time::timeout(Duration::from_secs(3), download)
+                .await.expect("no supplemental backoff should hold the slot").unwrap_err();
+            assert!(error.contains(expected), "{status}: {error}");
+            assert_eq!(requests.load(Ordering::SeqCst), 1);
+            server.abort();
+        }
     }
 
     #[tokio::test]
