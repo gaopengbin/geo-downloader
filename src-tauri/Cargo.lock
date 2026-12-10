@@ -1783,7 +1783,7 @@ dependencies = [
 
 [[package]]
 name = "geo-downloader"
-version = "3.6.31"
+version = "3.6.32"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
