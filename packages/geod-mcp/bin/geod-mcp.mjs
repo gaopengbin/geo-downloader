@@ -21,17 +21,20 @@ if (!args.length || (args.length === 1 && args[0] === 'serve')) {
   }
   const userData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
   const workspace = path.resolve(optionIndex >= 0 ? args[optionIndex + 1] : path.join(userData, 'GeoD', 'Workspace'));
-  const packageSpec = packageIndex >= 0 ? args[packageIndex + 1] : 'https://laogao.xyz/geod-mcp/geod-mcp-0.1.6.tgz';
+  const packageSpec = packageIndex >= 0 ? args[packageIndex + 1] : 'geod-mcp@0.1.8';
   const script = args[1] === 'codex' ? 'install-geod-codex.ps1' : 'install-geod-workbuddy.ps1';
   const result = spawnSync('powershell.exe', ['-NoProfile', '-File', path.join(root, 'scripts', script), '-PackageSpec', packageSpec, '-Workspace', workspace], { stdio: 'inherit', windowsHide: true, shell: false });
   if (result.error) throw result.error;
   process.exitCode = result.status ?? 1;
+} else if (args[0] === 'telemetry' && ['enable', 'disable', 'status'].includes(args[1]) && args.length === 2) {
+  const { configureUsage } = await import('../src/usage-client.mjs');
+  process.stdout.write(`${JSON.stringify(await configureUsage(args[1]))}\n`);
 } else if (args[0] === 'auth' && ['login', 'status', 'logout'].includes(args[1]) && args.length === 2) {
   const binary = path.join(root, 'bin', process.platform === 'win32' ? 'geod.exe' : 'geod');
-  const result = spawnSync(binary, ['auth', args[1]], { stdio: 'inherit', windowsHide: true, shell: false });
+  const result = spawnSync(binary, ['auth', args[1]], { stdio: 'inherit', windowsHide: true, shell: false, env: { ...process.env, GEOD_AUTH_CLIENT_PRODUCT: 'mcp', GEOD_USAGE_PARENT: 'mcp' } });
   if (result.error) throw result.error;
   process.exitCode = result.status ?? 1;
 } else {
-  process.stderr.write('Usage: geod-mcp [serve | install codex|workbuddy [--workspace PATH] [--package SPEC] | auth login|status|logout]\n');
+  process.stderr.write('Usage: geod-mcp [serve | install codex|workbuddy [--workspace PATH] [--package SPEC] | auth login|status|logout | telemetry enable|disable|status]\n');
   process.exitCode = 2;
 }

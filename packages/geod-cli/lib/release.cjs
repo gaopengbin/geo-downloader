@@ -1,10 +1,8 @@
 "use strict";
-
-// Frozen upstream portable release. Update these together for a new package version.
 module.exports = Object.freeze({
-  version: "0.3.2",
-  platform: "windows-x64",
-  sourceRevision: "ef6023e1a4176266acedec2e340cde1430d72664",
-  portableZipSha256: "26f646b8b581938e793fd09262482be4bb20b5ac110af7cdaff5255c5d3ce41a",
-  binarySha256: "997f75ddcf4d17e76e195ea5006f0aed48ded460469ee12735508142c218802d",
+  "version": "0.3.4",
+  "platform": "windows-x64",
+  "sourceRevision": "f8c031a70999c3e976b5fb61900e4153294e465c",
+  "binarySha256": "b68ea7592a35b3e5210a654ca08e901c3b6fb3b836570c611507f7ddc5a0d3a9",
+  "portableZipSha256": "4f071d5d493d8a1d3aafb75063285fe0e6ae55ae996df0bb3209c57927c9079c"
 });
