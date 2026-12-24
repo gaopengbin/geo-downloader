@@ -156,6 +156,17 @@ fn builtins() -> std::collections::HashMap<String, config::TileSource> {
         url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg".into(),
         subdomains: Vec::new(), max_zoom: 8, attribution: "NASA GIBS".into(),
     });
+    for (id, layer, name) in [
+        ("nasa_modis_terra", "MODIS_Terra_CorrectedReflectance_TrueColor", "NASA MODIS Terra True Color"),
+        ("nasa_viirs_snpp", "VIIRS_SNPP_CorrectedReflectance_TrueColor", "NASA VIIRS Suomi NPP True Color"),
+    ] {
+        let mut source = sources["nasa_gibs_blue_marble"].clone();
+        source.id = id.into();
+        source.name = name.into();
+        source.max_zoom = 9;
+        source.url = format!("https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/{layer}/default/GoogleMapsCompatible_Level9/{{z}}/{{y}}/{{x}}.jpg");
+        sources.insert(id.into(), source);
+    }
     sources
 }
 
@@ -206,9 +217,11 @@ fn source_view(source: &config::TileSource, kind: &str, default_id: Option<&str>
     })
 }
 
-pub fn read_request(
+pub async fn read_request(
     path: &Path,
     source_override: Option<&str>,
+    batch_date: Option<&str>,
+    downloading: bool,
 ) -> Result<pipeline::Request, String> {
     let meta = fs::metadata(path).map_err(|e| e.to_string())?;
     if meta.len() > 1024 * 1024 {
@@ -233,6 +246,10 @@ pub fn read_request(
                 .ok_or("imagery.sourceId must be a string")
         })
         .transpose()?;
+    if batch_date.is_some() && (requested_id.as_deref() != Some("wayback")
+        || ["url", "source", "attribution"].iter().any(|key| imagery.contains_key(*key))) {
+        return Err("Batch requests must specify only sourceId wayback".into());
+    }
     let id = source_override.or(requested_id.as_deref()).or_else(|| {
         if imagery.contains_key("url") {
             None
@@ -248,7 +265,16 @@ pub fn read_request(
         {
             return Err("Use sourceId or url/source/attribution, not both".into());
         }
-        let source = resolve(&store, id)?;
+        let source = if id == "wayback" {
+            let date = imagery.remove("waybackDate");
+            if batch_date.is_some() && date.is_some() { return Err("Batch dates replace waybackDate; omit it from the template".into()); }
+            let date = batch_date.or_else(|| date.as_ref().and_then(Value::as_str)).ok_or("Specify imagery.waybackDate (YYYY-MM-DD)")?;
+            if downloading && imagery.get("offlineAuthorized") != Some(&Value::Bool(true)) {
+                return Err("OFFLINE_RIGHTS_REQUIRED: Wayback public layers are not intended for offline export. Only set imagery.offlineAuthorized if separately entitled to export.".into());
+            }
+            imagery.remove("offlineAuthorized");
+            crate::history::source(date).await?
+        } else { resolve(&store, id)? };
         imagery.insert("url".into(), json!(source.url));
         imagery.insert("source".into(), json!(source.id));
         imagery.insert("attribution".into(), json!(source.attribution));
@@ -348,6 +374,7 @@ pub async fn run(args: &[String]) -> Result<Value, String> {
                 .values()
                 .map(|s| source_view(s, "builtIn", store.default_source_id.as_deref(), 256))
                 .collect();
+            rows.push(json!({"id":"wayback","name":"Esri World Imagery Wayback","kind":"builtIn","maxZoom":19,"tileSize":256,"attribution":"© Esri","requires":"waybackDate","offlineRightsRequired":true}));
             rows.extend(store.custom_sources.iter().map(|s| {
                 let tile = config::TileSource {
                     cache_namespace: None,
@@ -396,7 +423,7 @@ pub async fn run(args: &[String]) -> Result<Value, String> {
                     .unwrap_or_else(|| "xyz".into()),
             };
             validate_custom(&source)?;
-            if builtins().contains_key(&id) {
+            if id == "wayback" || builtins().contains_key(&id) {
                 return Err("Cannot replace a built-in source ID".into());
             }
             let existing = store.custom_sources.iter().position(|s| s.id == id);

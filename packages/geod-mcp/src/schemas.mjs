@@ -21,12 +21,15 @@ export const boundsSchema = z.tuple([
 ]).refine(([west, south, east, north]) => west < east && south < north, 'Bounds must be ordered west,south,east,north with positive width and height.')
   .describe('Requested WGS84 [west, south, east, north]. Split antimeridian regions.');
 
+const releaseDate = z.iso.date().describe('Exact Esri publication date from geod_wayback, not capture date.');
 export const requestSchema = z.strictObject({
   schemaVersion: z.literal('1.0'),
   name: z.string().min(1).max(240),
   bounds: boundsSchema,
   imagery: z.strictObject({
     sourceId: sourceId.optional(),
+    waybackDate: releaseDate.optional(),
+    offlineAuthorized: z.boolean().optional().describe('Only true with separate permission for offline Wayback export. Never infer it from login.'),
     url: httpUrl.optional().describe('Download-enabled XYZ raster template containing {z}, {x} and {y}.'),
     source: z.string().min(1).max(4096).optional(),
     attribution: z.string().min(1).max(4096).optional(),
@@ -77,8 +80,17 @@ export const toolSchemas = {
     if (value.action !== 'list' && !value.id) ctx.addIssue({ code: 'custom', message: 'This action requires id.' });
     if (['register', 'update'].includes(value.action) && (!value.name || !value.url || !value.attribution)) ctx.addIssue({ code: 'custom', message: 'Registration needs name, url and attribution.' });
   }),
+  wayback: z.strictObject({
+    action: z.enum(['versions','scan']), from: releaseDate.optional(), to: releaseDate.optional(),
+    limit: z.number().int().min(1).max(1000).optional(), bounds: boundsSchema.optional(),
+    zoom: z.number().int().min(0).max(19).optional(),
+  }).refine(v => v.action === 'scan' ? !!v.bounds && v.zoom !== undefined && (v.limit ?? 8) <= 32 :
+    !v.bounds && v.zoom === undefined, 'Scan requires bounds and zoom with limit <=32; versions accepts dates and limit only.'),
   plan: z.strictObject({ request: requestSchema }),
-  fetch: z.strictObject({ request: requestSchema }),
+  fetch: z.strictObject({ request: requestSchema,
+    waybackDates: z.array(releaseDate).min(1).max(12).optional().describe('Local authorized batch. Use sourceId wayback, omit waybackDate.'),
+    resumeJobId: identifier.optional().describe('Local failed or cancelled single download to resume with the identical request.'),
+  }),
   jobStatus: z.strictObject({ jobId: identifier }),
   cancelJob: z.strictObject({ jobId: identifier }),
   inspect: z.strictObject({ bundleDir: localPath }),

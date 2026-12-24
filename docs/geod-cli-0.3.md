@@ -1,4 +1,4 @@
-# GeoD CLI 0.3：选择图源并在本机下载影像
+# GeoD CLI 0.4：选择图源并在本机下载影像
 
 GeoD CLI 是 Windows x64 独立命令行工具。下载、拼接与导出在运行命令的电脑上完成，不依赖 GeoD 桌面端或 GeoStyle。便携 ZIP 和安装程序不需要 Node.js；npm 安装需要 Node.js 18+。软件不附带影像数据，请使用允许离线下载的图源；标准 OpenStreetMap 交互瓦片服务会被拒绝。
 
@@ -105,3 +105,18 @@ geod fetch --request .\job.json --source my_tiles --out .\output\job-001
 CLI 还可通过 `vector.input`、`vector.url` 或有界 Overpass 获取 GeoJSON，矢量可与影像在一个成果包内交付。Overpass 公共服务的可用性不作保证。CLI 不做地名解析、AI 意图识别、DEM/3D Tiles 或地图制图。
 
 示例请求：[多级 GeoTIFF](../examples/geod-cli/imagery-multizoom.json)、[MBTiles](../examples/geod-cli/imagery-offline-package.json)、[画范围裁剪](../examples/geod-cli/imagery-crop.json)。
+
+## GeoD CLI 0.4 · Wayback
+
+List Esri releases or compare regional metadata using WGS84 bounds.
+
+```powershell
+geod wayback versions --limit 10
+geod wayback scan --bounds 116.3,39.9,116.301,39.901 --zoom 17 --limit 3
+```
+
+Use optional inclusive --from and --to dates. Scan up to 32 of the newest matching releases within a 1° by 1° area. Changes compare coverage metadata. Publication dates differ from capture dates. Null indicates that a comparison is unavailable.
+
+Set imagery.sourceId to wayback and imagery.waybackDate to an exact YYYY-MM-DD publication date for geod plan. The [public Wayback layer](https://www.arcgis.com/home/item.html?id=b4c5c1b59c4141c5b503335b5baa2df4) is not intended for offline export. If you have separate export rights, confirm with imagery.offlineAuthorized set to true. For a batch, omit waybackDate from the template and run `geod wayback batch --dates 2026-10-29,2026-11-18 --request job.json --out ./history --work-dir ./tiles`. Use up to 12 distinct dates and check failed and results for individual outcomes. Output folders use release dates.
+
+NASA GIBS sources include nasa_modis_terra and nasa_viirs_snpp (true color up to zoom 9). Drawn polygon crops exclude non-intersecting input tiles. Raster memory estimates retain the full output dimensions.

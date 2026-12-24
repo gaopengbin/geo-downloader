@@ -20,6 +20,7 @@ const OPERATIONS: &[&str] = &[
     "fetch",
     "inspect",
     "sources",
+    "wayback",
     "geostyle-import",
     "auth",
 ];

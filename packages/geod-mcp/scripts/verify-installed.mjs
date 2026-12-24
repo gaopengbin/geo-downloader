@@ -14,7 +14,7 @@ const client = new Client({ name: 'geod-install-verification', version: '1.0.0' 
 try {
   await client.connect(transport);
   const tools = (await client.listTools()).tools.map(tool => tool.name);
-  assert.ok(tools.includes('geod_capabilities') && tools.includes('geod_sources') && tools.includes('geod_plan'));
+  assert.ok(tools.includes('geod_capabilities') && tools.includes('geod_sources') && tools.includes('geod_wayback') && tools.includes('geod_plan'));
   const capabilities = (await client.callTool({ name: 'geod_capabilities', arguments: {} })).structuredContent;
   assert.equal(capabilities.cli.available, true);
   assert.ok(capabilities.cli.path.includes('node_modules'));

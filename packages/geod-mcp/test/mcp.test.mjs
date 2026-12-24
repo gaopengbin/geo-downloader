@@ -121,6 +121,7 @@ async function fixtureService() {
   const state = { imageRequests: 0, largeImageRequests: 0, vectorRequests: 0, hangingRequests: 0 };
   const server = createServer((request, response) => {
     if (request.url === '/hang/2/2/1.png') {
+      if (state.recovered) { response.writeHead(200, { 'content-type': 'image/png' }); response.end(png); return; }
       state.hangingRequests += 1;
       return; // Deliberately hold the HTTP response open until cancellation.
     }
@@ -259,7 +260,7 @@ test('official MCP v2 stdio client completes GeoD jobs and reads native artifact
   await t.test('tools/list and capabilities expose the promised callable interface', async () => {
     const list = await client.listTools();
     const names = list.tools.map((tool) => tool.name);
-    for (const name of ['geod_capabilities', 'geod_sources', 'geod_plan', 'geod_fetch', 'geod_job_status', 'geod_cancel_job', 'geod_inspect', 'geod_get_artifact']) assert.ok(names.includes(name), `missing ${name}`);
+    for (const name of ['geod_capabilities', 'geod_sources', 'geod_wayback', 'geod_plan', 'geod_fetch', 'geod_job_status', 'geod_cancel_job', 'geod_inspect', 'geod_get_artifact']) assert.ok(names.includes(name), `missing ${name}`);
     assert.ok(!names.includes('geod_render'));
     structured(await client.callTool({ name: 'geod_capabilities', arguments: {} }));
   });
@@ -427,6 +428,22 @@ test('official MCP v2 stdio client completes GeoD jobs and reads native artifact
     assert.ok(['cancelled', 'cancelling', 'running'].includes(cancelled.status));
     const final = await waitForJob(client, job.jobId, 'cancelled');
     assert.equal(final.artifacts?.length ?? 0, 0, 'cancelled downloads must not expose completed artifacts');
+  });
+
+  await t.test('manual resume validates the request and completes a cancelled download', async () => {
+    fixture.state.recovered = true;
+    const request = requestFor(fixture.url);
+    delete request.vector;
+    delete request.imagery.clipToLayer;
+    request.imagery.url = fixture.url + '/hang/{z}/{x}/{y}.png';
+    const retry = async value => structured(await client.callTool({ name: 'geod_fetch',
+      arguments: { request: value, resumeJobId: staleRunning.jobId } }));
+    const mismatch = await retry({ ...request, name: 'different request' });
+    const failed = await waitForJob(client, mismatch.jobId, 'failed');
+    assert.match(failed.error.message, /WORK_DIR_MISMATCH/);
+    const resumed = await retry(request);
+    const done = await waitForJob(client, resumed.jobId, 'completed');
+    assert.equal(done.result.manifest.quality.status, 'complete');
   });
 
   await t.test('a new stdio process restores completed artifacts and marks interrupted work failed', async () => {

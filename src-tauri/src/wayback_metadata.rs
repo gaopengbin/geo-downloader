@@ -632,6 +632,23 @@ async fn query_layer_with_retry(
     Err(format!("网络错误经 {} 次重试仍失败: {}", QUERY_MAX_RETRIES, last_err))
 }
 
+/// Query one release without writing desktop scan caches. Headless clients
+/// report errors explicitly instead of treating missing responses as no change.
+pub async fn release_footprints(
+    client: &reqwest::Client, release: &WaybackReleaseRaw, id: &str,
+    date: &str, bbox: &[f64; 4], zoom: u32,
+) -> Result<Vec<WaybackFootprint>, String> {
+    let url = reqwest::Url::parse(&release.metadata_layer_url).map_err(|_| "Invalid metadata URL")?;
+    if url.scheme() != "https" || url.host_str() != Some("metadata.maptiles.arcgis.com")
+        || url.port().is_some() || !url.username().is_empty() || url.password().is_some()
+        || !url.path().starts_with("/arcgis/rest/services/World_Imagery_Metadata_")
+        || !url.path().ends_with("/MapServer") || url.query().is_some() || url.fragment().is_some() {
+        return Err("Unsupported Wayback metadata endpoint".into());
+    }
+    query_layer(client, url.as_str(), select_layers(zoom, zoom)[0], bbox, id, date,
+        id.parse().map_err(|_| "Invalid release identifier")?).await.map_err(|e| e.to_string())
+}
+
 async fn query_layer(
     client: &reqwest::Client,
     metadata_url: &str,
@@ -674,11 +691,11 @@ async fn query_layer(
 
     let json: Value = resp.json().await.map_err(|e| QueryError::Other(format!("解析 JSON 失败: {}", format_reqwest_error(&e))))?;
 
-    let features = json
-        .get("features")
-        .and_then(|f| f.as_array())
-        .cloned()
-        .unwrap_or_default();
+    let features = json.get("features").and_then(Value::as_array)
+        .ok_or_else(|| QueryError::Other("Invalid Wayback metadata response".into()))?;
+    if json["exceededTransferLimit"] == true || json["properties"]["exceededTransferLimit"] == true {
+        return Err(QueryError::Other("Incomplete metadata, reduce the selected area".into()));
+    }
 
     let mut out = Vec::with_capacity(features.len());
     for feat in features {

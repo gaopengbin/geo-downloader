@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 export const USAGE_VERSION = 1;
 export const OPERATIONS = new Set(['plan', 'fetch', 'inspect', 'sources', 'geostyle-import', 'auth',
-  'geod_capabilities', 'geod_sources', 'geod_plan', 'geod_fetch', 'geod_job_status',
+  'wayback', 'geod_wayback', 'geod_capabilities', 'geod_sources', 'geod_plan', 'geod_fetch', 'geod_job_status',
   'geod_cancel_job', 'geod_inspect', 'geod_get_artifact', 'geod_artifact_link', 'login', 'refresh']);
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const REASONS = new Set(['none', 'cancelled', 'network', 'timeout', 'auth', 'permission', 'disk',
@@ -33,7 +33,7 @@ export function validateUsage(event, { local = false, now = Date.now() } = {}) {
 
 export function usageEvent(context, details) {
   return validateUsage({ schemaVersion: 1, eventId: randomUUID(), attemptId: randomUUID(),
-    occurredAt: new Date().toISOString(), product: 'mcp', transport: 'stdio', version: '0.1.8',
+    occurredAt: new Date().toISOString(), product: 'mcp', transport: 'stdio', version: '0.2.0',
     installationId: null, isTest: false, reason: 'none', ...context, ...details });
 }
 
@@ -52,6 +52,7 @@ export function usageReason(error) {
 }
 
 export function downloadOutcome(result) {
+  if (Array.isArray(result?.results)) return result.results.every(row => downloadOutcome(row) === 'completed') ? 'completed' : 'partial';
   const quality = result?.manifest?.quality;
   if (quality?.status === 'partial' || quality?.missingTiles > 0 || quality?.missing_tiles > 0) return 'partial';
   return quality?.status === 'complete' ? 'completed' : null;

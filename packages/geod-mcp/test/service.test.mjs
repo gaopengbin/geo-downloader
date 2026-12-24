@@ -28,7 +28,7 @@ async function fixture(t, extraEnv = {}) {
 test('hosted source catalog stays limited to NASA and refuses registration', async t => {
   const service = await fixture(t, { GEOD_PUBLIC_MCP: '1' });
   const catalog = await service.sources({ action: 'list' });
-  assert.deepEqual(catalog.sources.map(source => source.id), ['nasa_gibs_blue_marble']);
+  assert.deepEqual(catalog.sources.map(source => source.id), ['nasa_gibs_blue_marble','nasa_modis_terra','nasa_viirs_snpp']);
   await assert.rejects(service.sources({ action: 'register', id: 'custom' }), { code: 'LOCAL_ONLY' });
   const request = await service.requestValue({ schemaVersion: '1.0', name: 'source test', bounds: [0, 0, 1, 1], imagery: { sourceId: 'nasa_gibs_blue_marble', zoom: 0 } });
   assert.equal(request.imagery.source, 'nasa_gibs_blue_marble');
@@ -92,4 +92,17 @@ test('failed reservation setup releases the slot and lets close finish', { timeo
   await closing;
   assert.equal(workerStarted, false);
   assert.equal(service.jobs.size, 0);
+});
+
+test('Wayback selection and hosted metadata have separate limits from local batch downloads', async t => {
+  const hosted = await fixture(t, { GEOD_PUBLIC_MCP: '1' });
+  const local = await fixture(t);
+  const request = { imagery: { sourceId: 'wayback', zoom: 3 } };
+  await assert.rejects(hosted.wayback({action:'scan',limit:9}), {code:'RESOURCE_LIMIT'});
+  await assert.rejects(hosted.startFetch(request, {waybackDates:['2026-10-29']}), {code:'LOCAL_ONLY'});
+  await assert.rejects(local.startFetch(request), {code:'OFFLINE_RIGHTS_REQUIRED'});
+  request.imagery.offlineAuthorized = true;
+  await assert.rejects(local.startFetch(request, {waybackDates:['2026-10-29','2026-10-29']}), {code:'INVALID_REQUEST'});
+  local.run = async (bin,args) => args;
+  assert.deepEqual(await local.wayback({action:'scan',bounds:[0,0,1,1],zoom:0}), ['wayback','scan','--bounds','0,0,1,1','--zoom','0']);
 });

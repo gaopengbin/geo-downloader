@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, writeFile, rename, realpath, stat, mkdtemp, rm } from 'node:fs/promises';
+import { cp, lstat, mkdir, readFile, writeFile, rename, realpath, stat, mkdtemp, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -14,12 +14,21 @@ const require = createRequire(import.meta.url);
 let installedCliRoot;
 try { installedCliRoot = path.dirname(require.resolve('geod-cli/package.json')); } catch { /* Source checkout may use its own release binary. */ }
 const MAX_INLINE = 8 * 1024 * 1024;
-const MCP_VERSION = '0.1.8';
+const MCP_VERSION = '0.2.0';
 const PUBLIC_SOURCE = {
   id: 'nasa_gibs_blue_marble', name: 'NASA GIBS Blue Marble', kind: 'builtIn',
   attribution: 'NASA GIBS', maxZoom: 8, tileSize: 256, available: true, availabilityVerified: false, default: false, reason: null,
 };
 const PUBLIC_SOURCE_URL = 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg';
+const hostedSources = [
+  { ...PUBLIC_SOURCE, url: PUBLIC_SOURCE_URL },
+  ...[
+    ['nasa_modis_terra', 'MODIS_Terra_CorrectedReflectance_TrueColor', 'NASA MODIS Terra True Color'],
+    ['nasa_viirs_snpp', 'VIIRS_SNPP_CorrectedReflectance_TrueColor', 'NASA VIIRS Suomi NPP True Color'],
+  ].map(([id,layer,name]) => ({ ...PUBLIC_SOURCE, id, name, maxZoom: 9,
+    url: 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/'+layer+'/default/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg' })),
+];
+let activeHostedLookups = 0;
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,159}$/;
 const terminal = status => ['completed', 'failed', 'cancelled'].includes(status);
 const fail = (code, message) => Object.assign(new Error(message), { code });
@@ -70,9 +79,11 @@ export class GeoDService {
       account: { anonymousMaxZoom: 5, loginRequiredFromZoom: 6,
         authenticated: this.env.GEOD_SERVER_AUTHENTICATED === '1' ? true : this.env.GEOD_ANONYMOUS_MCP === '1' ? false : null,
         localAuthCommand: this.env.GEOD_TRANSPORT === 'stdio' ? 'geod-mcp auth login' : null },
+      wayback: { discovery: 'geod_wayback', dateType: 'release', maxScanReleases: this.env.GEOD_PUBLIC_MCP === '1' ? 8 : 32,
+        localExportOnly: true, separateOfflineRightsRequired: true },
       workflow: ['geod_sources list before choosing imagery', 'geod_plan', 'geod_fetch', 'geod_job_status until completed', 'geod_get_artifact for small files', ...(typeof this.artifactLink === 'function' ? ['geod_artifact_link for large downloads'] : [])],
       sources: { customRegistration: this.env.GEOD_PUBLIC_MCP !== '1', registry: this.env.GEOD_PUBLIC_MCP === '1' ? 'hosted allowlist' : 'current user GeoD CLI configuration' },
-      behavior: { localPaths: 'workspace or configured output directory only', jobsSurviveClientTimeout: true, jobsRequireServerProcess: true, downloadsResumeAfterRestart: false, clipping: 'imagery.clipToLayer selects a polygon layer; PNG/GeoTIFF outside pixels become transparent; vectors unchanged' },
+      behavior: { localPaths: 'workspace or configured output directory only', jobsSurviveClientTimeout: true, jobsRequireServerProcess: true, downloadsResumeAfterRestart: false, manualResume: this.env.GEOD_PUBLIC_MCP !== '1', clipping: 'imagery.clipToLayer selects a polygon layer; PNG/GeoTIFF outside pixels become transparent; vectors unchanged' },
       examples: this.examples };
   }
 
@@ -88,9 +99,11 @@ export class GeoDService {
     const value = structuredClone(request);
     if (this.env.GEOD_PUBLIC_MCP === '1') {
       if (value.imagery?.sourceId) {
-        if (value.imagery.sourceId !== PUBLIC_SOURCE.id) throw fail('SOURCE_NOT_ALLOWED', 'Hosted accounts support NASA GIBS only; use local MCP or WebMCP for other sources');
+        const selected = hostedSources.find(s => s.id === value.imagery.sourceId);
+        if (!selected) throw fail('SOURCE_NOT_ALLOWED', 'Hosted accounts support NASA GIBS only; use local MCP or WebMCP for other sources');
         if (value.imagery.url || value.imagery.source || value.imagery.attribution) throw fail('INVALID_SOURCE', 'Use sourceId or url/source/attribution, not both');
-        Object.assign(value.imagery, { url: PUBLIC_SOURCE_URL, source: PUBLIC_SOURCE.id, attribution: PUBLIC_SOURCE.attribution });
+        if (highestImageryZoom(value) > selected.maxZoom) throw fail('INVALID_ZOOM', 'Source maximum zoom is '+selected.maxZoom);
+        Object.assign(value.imagery, { url: selected.url, source: selected.id, attribution: selected.attribution });
         delete value.imagery.sourceId;
       }
       if (value.imagery?.overlays?.length || value.imagery?.buildPyramid) throw fail('SOURCE_NOT_ALLOWED', 'Hosted accounts do not run overlay or pyramid jobs; use local MCP or WebMCP');
@@ -109,11 +122,28 @@ export class GeoDService {
     return value;
   }
 
+  async wayback(input, { signal } = {}) {
+    await this.ready;
+    const hosted = this.env.GEOD_PUBLIC_MCP === '1';
+    if (hosted && input.action === 'scan' && input.limit > 8) throw fail('RESOURCE_LIMIT', 'Hosted scans support 1..8 releases');
+    if (hosted && activeHostedLookups >= 2) throw fail('BUSY', 'Two hosted metadata lookups are already running');
+    const args = ['wayback', input.action];
+    for (const key of ['from','to','limit','bounds','zoom']) {
+      if (input[key] !== undefined) args.push('--'+key, String(input[key]));
+    }
+    if (hosted) activeHostedLookups++;
+    try {
+      return await this.run(this.bin, args, { signal, timeout: hosted ? 45_000 : 110_000 });
+    } finally {
+      if (hosted) activeHostedLookups--;
+    }
+  }
+
   async sources(input) {
     await this.ready;
     if (this.env.GEOD_PUBLIC_MCP === '1') {
       if (input.action !== 'list') throw fail('LOCAL_ONLY', 'Hosted MCP cannot register or probe arbitrary tile sources; use local MCP for custom sources');
-      return { ok: true, defaultSourceId: null, sources: [PUBLIC_SOURCE] };
+      return { ok: true, defaultSourceId: null, sources: hostedSources.map(({ url, ...source }) => source) };
     }
     const args = [input.action];
     for (const [key, flag] of Object.entries({ id: '--id', name: '--name', url: '--url', attribution: '--attribution', maxZoom: '--max-zoom', tileSize: '--tile-size', scheme: '--scheme', zoom: '--zoom', x: '--x', y: '--y' })) {
@@ -262,19 +292,49 @@ export class GeoDService {
     job.record.artifacts.push({ id, name: path.basename(resolved), path: resolved, uri: `geod://artifacts/${job.record.jobId}/${id}`, mimeType, bytes, sha256: hash.digest('hex') });
   }
 
-  async startFetch(request) {
+  async startFetch(request, { waybackDates, resumeJobId } = {}) {
     await this.ready;
+    const local = this.env.GEOD_PUBLIC_MCP !== '1';
+    if (!local && (resumeJobId || waybackDates)) throw fail('LOCAL_ONLY', 'Batch exports and resume require local MCP');
     if (this.env.GEOD_ANONYMOUS_MCP === '1' && highestImageryZoom(request) > 5)
       throw fail('LOGIN_REQUIRED', 'Zoom 6 and higher requires GeoD login. Complete MCP OAuth authorization and retry.');
     const value = await this.requestValue(request);
-    // Business validation stays in geod-core and runs before accepting a job.
-    await this.plan(value);
+    if (value.imagery?.sourceId === 'wayback' && value.imagery.offlineAuthorized !== true)
+      throw fail('OFFLINE_RIGHTS_REQUIRED', 'Separate Wayback offline export rights are required');
+    if (waybackDates && (resumeJobId || value.imagery?.sourceId !== 'wayback' || value.imagery.waybackDate ||
+        new Set(waybackDates).size !== waybackDates.length))
+      throw fail('INVALID_REQUEST', 'Batch requires distinct dates, sourceId wayback, no waybackDate or resumeJobId');
+    let prior;
+    if (resumeJobId) {
+      if (!value.imagery) throw fail('INVALID_REQUEST', 'Resume requires imagery');
+      const previous = await this.getJob(resumeJobId);
+      if (!['failed','cancelled'].includes(previous.record.status) || previous.record.kind !== 'fetch')
+        throw fail('INVALID_JOB', 'Only a failed or cancelled fetch can resume');
+      prior = await this.scopedPath(path.join(previous.dir, 'work'), [previous.dir]);
+    }
+    await this.plan(waybackDates ? { ...value, imagery: { ...value.imagery, waybackDate: waybackDates[0] } } : value);
     return this.startJob('fetch', async job => {
       const requestPath = path.join(job.dir, 'request.json'), bundleDir = path.join(job.dir, 'bundle');
+      const work = path.join(job.dir, 'work');
+      const args = waybackDates ? ['wayback','batch','--dates',waybackDates.join(',')] : ['fetch'];
+      args.push('--request',requestPath,'--out',bundleDir);
       await writeFile(requestPath, JSON.stringify(value, null, 2), { flag: 'wx' });
-      const result = await this.run(this.bin, ['fetch', '--request', requestPath, '--out', bundleDir], { signal: job.controller.signal, timeout: ((value.limits?.timeoutSeconds || 180) + 60) * 1000, progress: update => { job.record.progress = update; } });
-      await this.addArtifact(job, 'manifest', result.manifestPath, 'application/json');
-      for (const asset of result.manifest.assets) await this.addArtifact(job, asset.id, path.join(bundleDir, asset.path), asset.mimeType);
+      if (local && value.imagery) {
+        args.push('--work-dir',work);
+        // Resume in isolation. The CLI checks the resolved request digest before reusing tiles.
+        if (prior) await cp(prior, work, { recursive: true, filter: async file => !(await lstat(file)).isSymbolicLink() });
+      }
+      const result = await this.run(this.bin, args, {
+        signal: job.controller.signal, timeout: ((value.limits?.timeoutSeconds || 180) + 60) * 1000 * (waybackDates?.length || 1),
+        progress: update => { job.record.progress = update; },
+      });
+      for (const item of waybackDates ? result.results : [result]) {
+        if (!item.manifest) continue;
+        const prefix = item.date ? item.date+'-' : '';
+        await this.addArtifact(job, prefix+'manifest', item.manifestPath, 'application/json');
+        for (const asset of item.manifest.assets) await this.addArtifact(job, prefix+asset.id, path.join(item.bundleDir, asset.path), asset.mimeType);
+      }
+      if (local && value.imagery && !result.failed) await rm(work, { recursive: true, force: true }).catch(() => {});
       return result;
     });
   }
@@ -290,7 +350,7 @@ export class GeoDService {
     if (record.jobId !== jobId || !Array.isArray(record.artifacts)) throw fail('INVALID_JOB', 'Stored job record is invalid');
     if (!terminal(record.status)) {
       record.status = 'failed'; record.finishedAt = new Date().toISOString(); record.artifacts = [];
-      record.error = { code: 'INTERRUPTED', message: 'Server stopped before completion. Start a new job; partial downloads are not resumed.' };
+      record.error = { code: 'INTERRUPTED', message: 'Server stopped before completion. For local imagery, retry the same request with resumeJobId.' };
     }
     const job = { dir, record };
     this.jobs.set(jobId, job);

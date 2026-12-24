@@ -76,8 +76,8 @@ export function createServer(service) {
     try { return publicError(typeof service.error === 'function' ? service.error(error) : error); }
     catch { return { code: 'GEOD_ERROR', message: 'GeoD could not complete this operation.' }; }
   };
-  const server = new McpServer({ name: 'geod-mcp', version: '0.1.8' }, {
-    instructions: 'GeoD downloads real geographic imagery through the GeoD CLI. Start with geod_capabilities and geod_sources list, then geod_plan. Local MCP can register a user-owned imagery source and use imagery.sourceId. Hosted MCP only allows its NASA GIBS source and does not register custom sources. geod_fetch returns a background job ID; poll geod_job_status, then inspect source, coverage, quality and warnings.',
+  const server = new McpServer({ name: 'geod-mcp', version: '0.2.0' }, {
+    instructions: 'GeoD downloads real geographic imagery through the GeoD CLI. Start with geod_capabilities and geod_sources list, then geod_plan. Local MCP can register a user-owned imagery source and use imagery.sourceId. Call geod_wayback to list versions and compare capture metadata. Hosted downloads allow NASA GIBS sources and does not register custom sources. geod_fetch returns a background job ID; poll geod_job_status, then inspect source, coverage, quality and warnings.',
   });
   const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
   const createJob = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true };
@@ -108,13 +108,17 @@ export function createServer(service) {
     'List imagery sources; on local MCP, register, update, remove or choose a default source, or probe one tile. Use imagery.sourceId in geod_plan/geod_fetch. Hosted MCP can only list its allowed source; registration needs the local MCP. Do not probe or fetch without a relevant user request.',
     toolSchemas.sources, { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true }, input => service.sources(input));
 
+  if (typeof service.wayback === 'function') register('geod_wayback', 'Explore Esri World Imagery Wayback',
+    'List release dates or scan a region up to 1 degree per side for changes in capture metadata. Scan defaults to the latest 8 releases. Local downloads require separate export rights.',
+    toolSchemas.wayback, { ...readOnly, openWorldHint: true }, (input, ctx) => service.wayback(input, { signal: ctx.mcpReq.signal }));
+
   register('geod_plan', 'Plan a GeoD acquisition',
     'Validate a parameterized GeoD request and estimate tile count, pixels and actual footprint without downloading data. Keep imagery zoom appropriate for the requested output scale.',
     toolSchemas.plan, readOnly, ({ request }, ctx) => service.plan(request, { signal: ctx.mcpReq.signal }));
 
   register('geod_fetch', 'Fetch geographic data',
     'Start a bounded download/import job for imagery and/or vectors. Returns jobId and status immediately. Poll geod_job_status for the bundle and artifact list; quality may be partial when allowMissing is enabled.',
-    toolSchemas.fetch, createJob, ({ request }) => service.startFetch(request));
+    toolSchemas.fetch, createJob, ({ request, waybackDates, resumeJobId }) => service.startFetch(request, { waybackDates, resumeJobId }));
 
   register('geod_job_status', 'Read GeoD job status',
     'Get a job status, result and registered artifact metadata. Completed artifacts have geod:// URIs for geod_get_artifact or resources/read.',

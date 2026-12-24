@@ -8,7 +8,7 @@ import { createMcpHandler } from '@modelcontextprotocol/server';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { GeoDService, highestImageryZoom } from './service.mjs';
 import { createServer } from './server.mjs';
-import { createOAuth } from './oauth.mjs';
+import { createOAuth, WEBSITE_HOST } from './oauth.mjs';
 import { UsageStore, usageIngest } from './usage-store.mjs';
 
 const hash = value => createHash('sha256').update(value).digest();
@@ -41,7 +41,9 @@ export async function createGeoDHttpServer(env = process.env) {
   };
   const handler = createMcpHandler(() => createServer(service));
   const nodeHandler = toNodeHandler(handler);
+  const websiteConsent = env.GEOD_MCP_WEBSITE_CONSENT === '1';
   const oauth = env.GEOD_MCP_OAUTH_STATE_FILE ? await createOAuth({ file: env.GEOD_MCP_OAUTH_STATE_FILE, publicHost, accountApi: env.GEOD_ACCOUNT_API_URL,
+    websiteConsent,
     onAuthorization: ({ userId, product, operation }) => usage.observer({ product, transport: product === 'cli' ? 'cli' : product === 'mcp' ? 'http' : 'oauth' }, { userId }).emit({ kind: 'authorization', operation, state: 'succeeded' }) }) : null;
   const ingestUsage = usageIngest(usage, authorization => {
     if (!authorization) return {};
@@ -131,8 +133,14 @@ export async function createGeoDHttpServer(env = process.env) {
       res.end(JSON.stringify({ ok: true, service: 'geod-mcp', cliAvailable: true }));
       return;
     }
-    if (!allowedHosts.has(String(req.headers.host || '').toLowerCase()) ||
-        (req.headers.origin && !allowedOrigins.has(String(req.headers.origin).toLowerCase()))) {
+    const host = String(req.headers.host || '').toLowerCase();
+    const website = host === WEBSITE_HOST && oauth && websiteConsent;
+    // The website origin serves consent only. Never grant it blanket access to MCP routes.
+    const allowed = website
+      ? (pathname === '/oauth/authorize' || pathname === '/oauth/approve') &&
+        (!req.headers.origin || req.headers.origin === `https://${WEBSITE_HOST}`)
+      : allowedHosts.has(host) && (!req.headers.origin || allowedOrigins.has(String(req.headers.origin).toLowerCase()));
+    if (!allowed) {
       res.writeHead(403); res.end(); return;
     }
     if (oauth && (pathname.startsWith('/oauth/') || pathname.startsWith('/.well-known/'))) {

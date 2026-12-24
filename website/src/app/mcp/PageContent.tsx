@@ -29,7 +29,7 @@ const remoteConfig = `{
 }`;
 const skillUrl = "https://geod.laogao.xyz/skills/geod-agent/SKILL.md";
 const skillZipUrl = "https://geod.laogao.xyz/skills/geod-agent.zip";
-const localInstall = '$pkg = "https://laogao.xyz/geod-mcp/geod-mcp-0.1.6.tgz"\nnpx --yes --package $pkg geod-mcp install codex --package $pkg';
+const localInstall = '$pkg = "https://laogao.xyz/geod-mcp/geod-mcp-0.2.0.tgz"\nnpx --yes --package $pkg geod-mcp install codex --package $pkg';
 const agentPrompt = `请从 ${skillUrl} 安装 GeoD Skill，并为当前 Agent 配置 GeoD MCP；通过 MCP 工具完成一次只读规划验证。`;
 
 export default function McpPage() {
@@ -69,9 +69,10 @@ export default function McpPage() {
                   <span className={styles.kicker}>CONNECT / AGENT TOOLS</span>
                   <h2 id="connect-title">选择 MCP 接入方式</h2>
                 </div>
-                <span className={styles.version}>MCP 0.1.6 · HTTPS 或本机</span>
+                <span className={styles.version}>MCP 0.2.0 · HTTPS 或本机</span>
               </div>
               <p className={styles.description}>在用户电脑运行的 Agent 优先接入本机 MCP；云端 Agent 可接入 HTTPS MCP。浏览器 WebMCP 只在你主动选择网页处理时使用。</p>
+              <p className={styles.description}>使用 geod_wayback 查询历史版本和区域变化。云端可下载 NASA 蓝色大理石、MODIS Terra 和 VIIRS 真彩色影像。Wayback 批量导出需在本机进行，并另行取得离线导出授权。</p>
               <p className={styles.description}>未登录可下载 0–5 级影像；6 级及以上需要 GeoD 账号。本机 MCP 由用户运行 <code>geod auth login</code>，HTTPS MCP 在高级别下载时发起 OAuth 授权；浏览器版使用官网同站账号。</p>
               <div className={styles.methodGrid}>
                 <article className={styles.method}>
@@ -103,7 +104,7 @@ export default function McpPage() {
                 <TrackedInstallLink artifact="mcp" channel="npm" href="https://www.npmjs.com/package/geod-agent" target="_blank" rel="noopener noreferrer">
                   远端 MCP 安装器 <ArrowUpRight size={16} aria-hidden="true" />
                 </TrackedInstallLink>
-                <TrackedInstallLink artifact="mcp" channel="github" className={styles.primaryLink} href="https://github.com/gaopengbin/geo-downloader/releases/tag/geod-mcp-v0.1.6" target="_blank" rel="noopener noreferrer">
+                <TrackedInstallLink artifact="mcp" channel="github" className={styles.primaryLink} href="https://github.com/gaopengbin/geo-downloader/releases/tag/geod-mcp-v0.2.0" target="_blank" rel="noopener noreferrer">
                   查看 MCP 安装包与校验值 <ArrowUpRight size={16} aria-hidden="true" />
                 </TrackedInstallLink>
               </div>

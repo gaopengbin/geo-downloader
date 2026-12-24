@@ -1,5 +1,6 @@
 use geod_core::pipeline;
 mod sources;
+mod history;
 mod auth;
 mod usage;
 use serde_json::{json, Value};
@@ -13,6 +14,9 @@ const HELP: &str = r#"Download and inspect imagery and boundary data
   geod plan --request job.json
   geod fetch --request job.json --out ./outputs/map [--work-dir ./work/map]
   geod inspect --bundle ./outputs/map
+  geod wayback versions [--from YYYY-MM-DD] [--to YYYY-MM-DD]
+  geod wayback scan --bounds west,south,east,north --zoom 17 [--from DATE] [--to DATE] [--limit 8]
+  geod wayback batch --dates DATE,DATE --request job.json --out ./history [--work-dir ./resume]
   geod sources list
   geod sources register --id my_source --name "My imagery" --url "https://example.com/{z}/{x}/{y}.png" --attribution "Provider"
   geod sources default --id my_source
@@ -73,9 +77,16 @@ async fn run(command: &str, args: &[String], usage: Option<&usage::Usage>) -> Re
             let options = options(args, &["--request", "--source"])?;
             let request = sources::read_request(
                 Path::new(required(&options, "--request")?),
-                options.get("--source").map(String::as_str),
-            )?;
+                options.get("--source").map(String::as_str), None, false,
+            ).await?;
             let mut plan = pipeline::plan_local(&request)?;
+            if let Some(image) = request.imagery.as_ref() {
+                if image.url.starts_with("https://wayback-a.maptiles.arcgis.com/") {
+                    plan["imagery"]["sourceId"] = json!("wayback");
+                    plan["imagery"]["releaseId"] = json!(image.source.trim_start_matches("wayback_"));
+                    plan["imagery"]["offlineRightsRequired"] = json!(true);
+                }
+            }
             let highest = request.imagery.as_ref().map(|image| pipeline::selected_zooms(image))
                 .transpose()?.and_then(|levels| levels.into_iter().max()).unwrap_or(0);
             if let Some(object) = plan.as_object_mut() {
@@ -88,7 +99,7 @@ async fn run(command: &str, args: &[String], usage: Option<&usage::Usage>) -> Re
             let options = options(args, &["--request", "--out", "--work-dir", "--source"])?;
             let path = absolute(required(&options, "--request")?)?;
             let request =
-                sources::read_request(&path, options.get("--source").map(String::as_str))?;
+                sources::read_request(&path, options.get("--source").map(String::as_str), None, true).await?;
             auth::require_request(&request).await?;
             let out = absolute(required(&options, "--out")?)?;
             let work_dir = options
@@ -114,6 +125,7 @@ async fn run(command: &str, args: &[String], usage: Option<&usage::Usage>) -> Re
             )
         }
         "sources" => sources::run(args).await,
+        "wayback" => history::run(args).await,
         "auth" => auth::run(args).await,
         "telemetry" => usage::configure(args),
         "geostyle-import" => {

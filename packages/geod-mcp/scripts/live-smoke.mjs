@@ -39,7 +39,7 @@ async function job(name, args) {
 try {
   await client.connect(transport);
   const tools = await client.listTools();
-  assert.equal(tools.tools.length, 7);
+  assert.equal(tools.tools.length, 9);
   assert.ok(!tools.tools.some(tool => tool.name === 'geod_render'));
   const resource = await client.readResource({ uri: 'geod://examples/sichuan' });
   const request = JSON.parse(resource.contents[0].text);

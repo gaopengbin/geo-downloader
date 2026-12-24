@@ -59,6 +59,14 @@ pub mod fs_util;
 #[path = "../../../src-tauri/src/geotiff_sidecar.rs"]
 pub mod geotiff_sidecar;
 
+#[path = "../../../src-tauri/src/wayback.rs"]
+pub mod wayback;
+#[path = "../../../src-tauri/src/wayback_metadata.rs"]
+pub mod wayback_metadata;
+// Desktop coverage planning uses the same coordinate layout.
+mod commands { pub use crate::pipeline::PolygonCoord; }
+#[path = "../../../src-tauri/src/tile_coverage.rs"]
+mod tile_coverage;
 pub mod pipeline;
 mod imagery_job;
 

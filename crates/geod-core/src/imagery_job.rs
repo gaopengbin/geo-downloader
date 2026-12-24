@@ -282,7 +282,8 @@ pub(crate) async fn execute(
             fs::create_dir_all(path).map_err(|e| e.to_string())?;
         }
         let download_dir = work_path.as_deref().unwrap_or_else(|| temporary.path());
-        let coords = tile::get_tiles_in_bounds(&b, zoom);
+        let coords: Vec<_> = crate::tile_coverage::TileCoverage::new(
+            b, zoom, i.polygon.as_deref(), true).tiles().collect();
         let expected = coords.len() as u32;
         let mut last_report = 0;
         let files = downloader

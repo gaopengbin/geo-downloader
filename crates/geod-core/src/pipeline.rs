@@ -75,6 +75,7 @@ pub struct OverlayRequest {
 }
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
+#[derive(Clone)]
 pub struct PolygonCoord {
     pub lat: f64,
     pub lng: f64,
@@ -410,6 +411,13 @@ fn plan_with_profile(request: &Request, profile: JobProfile) -> Result<serde_jso
             {
                 return Err("RESOURCE_LIMIT: 512px, JPEG and clipped rasters are limited to 67108864 pixels per zoom; reduce zoom or split the region".into());
             }
+            // Keep the full grid pixel budget even when a crop skips input tiles.
+            let count = if i.crop_to_shape {
+                let coverage = crate::tile_coverage::TileCoverage::new(
+                    tile_bounds(request.bounds), zoom, i.polygon.as_deref(), true);
+                u64::from(coverage.count())
+            } else { count };
+            if count == 0 { return Err("CLIP_INVALID: crop does not intersect the output grid".into()); }
             total_tiles += count;
             total_pixels += pixels;
             level_plans.push(serde_json::json!({"zoom":zoom,"tileCount":count,"width":cols*i.tile_size,"height":rows*i.tile_size,
