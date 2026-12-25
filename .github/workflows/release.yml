@@ -93,8 +93,38 @@ jobs:
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$file" --dir "$RUNNER_TEMP"
           bash scripts/check_macos_release_dmg.sh "$RUNNER_TEMP/$file" "$VERSION" --previous-schema
 
-  build:
+  prepare-release:
     needs: validate
+    if: github.event_name != 'workflow_dispatch' || !inputs.validate_only
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      release_id: ${{ steps.create_release.outputs.id }}
+    steps:
+      - name: Checkout release notes
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.validate.outputs.source_sha }}
+          sparse-checkout: ${{ needs.validate.outputs.notes_path }}
+          sparse-checkout-cone-mode: false
+
+      - name: Create or update draft release
+        id: create_release
+        uses: softprops/action-gh-release@v1
+        with:
+          name: 'GeoDownloader v${{ needs.validate.outputs.version }}'
+          tag_name: ${{ needs.validate.outputs.tag }}
+          target_commitish: ${{ needs.validate.outputs.source_sha }}
+          body_path: ${{ needs.validate.outputs.notes_path }}
+          # Publish after the public API and checksum-verified mirror are ready.
+          draft: true
+          prerelease: ${{ needs.validate.outputs.prerelease == 'true' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build:
+    needs: [validate, prepare-release]
     if: github.event_name != 'workflow_dispatch' || !inputs.validate_only
     strategy:
       fail-fast: false
@@ -291,68 +321,39 @@ jobs:
           echo "APPIMAGE=$APPIMAGE_NAME" >> $GITHUB_OUTPUT
         id: collect-linux
 
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-${{ matrix.label }}
-          if-no-files-found: error
-          path: GeoDownloader_*
-          retention-days: 3
+      - name: Upload release assets to draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.validate.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" GeoDownloader_* --repo "$GITHUB_REPOSITORY" --clobber
 
   release:
-    needs: [validate, build]
+    needs: [validate, prepare-release, build]
+    if: needs.validate.outputs.prerelease != 'true'
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-        with:
-          ref: ${{ needs.validate.outputs.source_sha }}
-
       - name: Checkout manifest validation tools
         uses: actions/checkout@v6
         with:
           ref: ${{ github.sha }}
           path: control
 
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-          merge-multiple: true
-
-      - name: List artifacts
-        run: ls -la artifacts/
-
-      - name: Create Release
-        id: create_release
-        uses: softprops/action-gh-release@v1
-        with:
-          name: 'GeoDownloader v${{ needs.validate.outputs.version }}'
-          tag_name: ${{ needs.validate.outputs.tag }}
-          target_commitish: ${{ needs.validate.outputs.source_sha }}
-          body_path: ${{ needs.validate.outputs.notes_path }}
-          # Publish after the public API and checksum-verified mirror are ready.
-          draft: true
-          prerelease: ${{ needs.validate.outputs.prerelease == 'true' }}
-          files: artifacts/GeoDownloader_*
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Build canonical mirror manifest for staging
-        if: needs.validate.outputs.prerelease != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_ID: ${{ steps.create_release.outputs.id }}
+          RELEASE_ID: ${{ needs.prepare-release.outputs.release_id }}
         run: |
           gh api "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" > release-metadata.json
           python control/scripts/update_manifest.py --release release-metadata.json --output update.json --allow-draft-for-staging
           python control/scripts/update_manifest.py --validate update.json
 
       - name: Upload mirror staging manifest
-        if: needs.validate.outputs.prerelease != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: release-mirror-manifest

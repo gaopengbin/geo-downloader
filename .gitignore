@@ -49,3 +49,6 @@ output/
 
 # CodeGraph index (generated)
 .codegraph/
+
+# Python
+*.pyc
