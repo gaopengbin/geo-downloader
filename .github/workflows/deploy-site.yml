@@ -35,6 +35,7 @@ jobs:
         run: yarn build
 
       - name: Deploy to Cloudflare Pages
+        if: github.repository == 'gaopengbin/geo-downloader'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
