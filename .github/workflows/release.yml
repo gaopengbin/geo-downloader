@@ -109,6 +109,25 @@ jobs:
           sparse-checkout: ${{ needs.validate.outputs.notes_path }}
           sparse-checkout-cone-mode: false
 
+      - name: Refuse to modify an already-published release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.validate.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if response=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" 2>"$RUNNER_TEMP/release-check.err"); then
+            is_draft=$(jq -r '.draft' <<< "$response")
+            release_id=$(jq -r '.id' <<< "$response")
+            if [[ "$is_draft" != "true" ]]; then
+              echo "::error::Release ${TAG} (id=${release_id}) is already published; refusing to modify or upload assets."
+              exit 1
+            fi
+          elif ! grep -q "HTTP 404" "$RUNNER_TEMP/release-check.err"; then
+            cat "$RUNNER_TEMP/release-check.err" >&2
+            exit 1
+          fi
+
       - name: Create or update draft release
         id: create_release
         uses: softprops/action-gh-release@v1
@@ -122,6 +141,20 @@ jobs:
           prerelease: ${{ needs.validate.outputs.prerelease == 'true' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify target release is a draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.validate.outputs.tag }}
+          RELEASE_ID: ${{ steps.create_release.outputs.id }}
+        run: |
+          set -euo pipefail
+          is_draft=$(gh api "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" --jq '.draft')
+          if [[ "$is_draft" != "true" ]]; then
+            echo "::error::Release ${TAG} (id=${RELEASE_ID}) is not a draft (draft=${is_draft}); refusing to upload assets."
+            exit 1
+          fi
 
   build:
     needs: [validate, prepare-release]
