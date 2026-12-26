@@ -1,6 +1,6 @@
 {
   "查询 Wayback 历史版本，按区域对比影像拍摄日期和来源。发布日与拍摄日可能不同。": "List Wayback releases and compare capture dates and providers by region. Release and capture dates may differ.",
-  "Wayback 历史影像": "Wayback imagery",
+  "Wayback 历史影像": "Wayback historical imagery",
   "使用 geod_wayback 查询历史版本和区域变化。云端可下载 NASA 蓝色大理石、MODIS Terra 和 VIIRS 真彩色影像。Wayback 批量导出需在本机进行，并另行取得离线导出授权。": "Use geod_wayback to explore releases and regional changes. Hosted downloads include NASA Blue Marble, MODIS Terra and VIIRS true color. Wayback batch export runs locally and requires separate offline export rights.",
   "影像下载": "Imagery downloads",
   "影像": "Imagery",
@@ -613,7 +613,6 @@
   "3D Tiles 下载": "3D Tiles downloads",
   "Cesium Ion 与已获授权的 3D Tiles 服务空间过滤。": "Spatial filtering for Cesium Ion and authorized 3D Tiles services.",
   "GeoD 3D Tiles 下载界面": "GeoD 3D Tiles download interface",
-  "Wayback 历史影像": "Wayback historical imagery",
   "通过时间轴回溯不同日期的卫星影像。": "Explore satellite imagery from different dates on a timeline.",
   "GeoD Wayback 历史影像界面": "GeoD Wayback historical imagery interface",
   "矢量瓦片": "Vector tiles",
@@ -1309,5 +1308,17 @@
   "八、诊断与使用统计": "8. Diagnostics and usage reporting",
   "下载故障诊断包含图源服务类别及域名、模板摘要、底图与注记角色、HTTP 状态、失败阶段、盘符或卷类型、所需与可用空间及测量时间。本节诊断与使用统计不包含对话、搜索内容、完整下载地址、文件名、完整路径、地图坐标、选区、Token、API Key 或下载的数据。关闭统计会清除待发送记录，已发出的请求可能完成；关闭不影响下载、模型调用、额度结算或更新。": "Download diagnostics include source service categories and domains, template fingerprints, base and annotation roles, HTTP status, failure stage, volume labels or types, required and available space, and measurement times. This reporting excludes conversations, searches, full download URLs, filenames, full paths, coordinates, selected areas, tokens, API keys and downloaded data. Turning it off clears pending records; requests already sent may finish. It does not affect downloads, model calls, billing or updates.",
   "最后更新：2026 年 10 月 29 日": "Last updated: October 29, 2026",
-  "从 GeoD 3.6.22 和 GeoD Agent 0.2.16 起，最小故障诊断与基础使用统计默认开启，首次运行会明确告知，可随时关闭；已有明确关闭标记的选择会保留；旧版自动保存的默认关闭会迁移，告知会显示当前开关状态。GeoD 使用随机匿名安装标识，记录版本、系统、启动、功能操作及任务结果。GeoD Agent 的启动、调用结果和可用用量关联当前 GeoD 账号。首次观测不等于首次安装，缺失或未上报的数据保留为未知。": "Starting with GeoD 3.6.22 and GeoD Agent 0.2.16, minimal failure diagnostics and basic activity reporting are on by default, with a clear first-use notice and an option to turn them off. Recognizable explicit opt-outs are preserved. Automatically saved legacy defaults migrate, and the notice shows the current switches. GeoD uses a random anonymous installation ID to record version, platform, launches, feature actions and task outcomes. GeoD Agent associates launches, call outcomes and available usage with the current GeoD account. First observation does not prove installation; missing or unreported data remains unknown."
+  "从 GeoD 3.6.22 和 GeoD Agent 0.2.16 起，最小故障诊断与基础使用统计默认开启，首次运行会明确告知，可随时关闭；已有明确关闭标记的选择会保留；旧版自动保存的默认关闭会迁移，告知会显示当前开关状态。GeoD 使用随机匿名安装标识，记录版本、系统、启动、功能操作及任务结果。GeoD Agent 的启动、调用结果和可用用量关联当前 GeoD 账号。首次观测不等于首次安装，缺失或未上报的数据保留为未知。": "Starting with GeoD 3.6.22 and GeoD Agent 0.2.16, minimal failure diagnostics and basic activity reporting are on by default, with a clear first-use notice and an option to turn them off. Recognizable explicit opt-outs are preserved. Automatically saved legacy defaults migrate, and the notice shows the current switches. GeoD uses a random anonymous installation ID to record version, platform, launches, feature actions and task outcomes. GeoD Agent associates launches, call outcomes and available usage with the current GeoD account. First observation does not prove installation; missing or unreported data remains unknown.",
+  "Windows 正式版 · 支持签名在线更新": "Available for Windows with signed updates",
+  "对话、地图与成果，在一个工作区中。Windows 正式版 0.2.18 现已发布。": "Conversations, maps and results in one workspace. GeoD Agent 0.2.18 for Windows is available now.",
+  "当前可下载 0.2.18 正式版 · Windows x64": "Version 0.2.18 for Windows x64",
+  "查看 0.2.18 本次改进": "What’s new in 0.2.18",
+  "0.2.18 · 正式版": "0.2.18 · RELEASE",
+  "Windows x64 · 0.2.18 正式版": "Windows x64 · Release 0.2.18",
+  "在同一个对话工作区中规划、下载和查看不同类型的数据。当前正式版为 0.2.18，具体能力与验证范围请查看版本说明。": "Plan, download and review different types of data in one workspace. See the release notes for details on version 0.2.18.",
+  "0.2.18 · Windows 正式版": "0.2.18 · Windows release",
+  "0.2.18 · 组件更新": "0.2.18 · Component updates",
+  "把两个对话并排打开，一边查看地图，一边跟进另一个下载任务。各自的选区、确认和进度独立保留。新版还整理了侧栏和任务详情，修复了 Windows 上本地 Codex 偶发连接中断的问题。": "Open two conversations side by side to view a map in one while following a download in the other. Each keeps its own selections, approvals and progress. This release also reorganizes the sidebar and task details and fixes intermittent local Codex disconnections on Windows.",
+  "这次更新包含应用和 Codex 运行组件。支持组件更新的版本可复用其他校验通过的组件，较早的版本仍需下载完整安装包。": "This update includes the app and the Codex runtime. Clients that support component updates can reuse other verified components. Earlier clients download the full installer.",
+  "0.2.18 适用于 Windows x64。各图源的覆盖范围和下载权限取决于提供方。": "Version 0.2.18 is available for Windows x64. Coverage and download permissions vary by provider."
 }
