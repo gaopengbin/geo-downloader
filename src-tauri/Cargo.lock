@@ -1783,7 +1783,7 @@ dependencies = [
 
 [[package]]
 name = "geo-downloader"
-version = "3.6.32"
+version = "3.6.33"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -1827,6 +1827,7 @@ dependencies = [
  "urlencoding",
  "uuid",
  "weezl",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

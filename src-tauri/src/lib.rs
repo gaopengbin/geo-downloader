@@ -2,6 +2,9 @@
 pub mod config;
 pub mod tile;
 pub mod downloader;
+#[cfg(windows)]
+mod desktop_icons;
+mod startup_window;
 mod update_download;
 mod osm_output;
 mod overpass;
@@ -71,7 +74,8 @@ use tauri::{
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let mut context = tauri::generate_context!();
+    startup_window::install(tauri::Builder::default(), &mut context, true)
         .register_asynchronous_uri_scheme_protocol("gdsource", |_ctx, request, responder| {
             let uri = request.uri().to_string();
             tauri::async_runtime::spawn(async move {
@@ -151,6 +155,7 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
+            startup_window::desktop_boot_ready,
             notifications::notifications_list,
             notifications::notifications_open_link,
             commands::get_tile_sources,
@@ -263,6 +268,7 @@ pub fn run() {
             cache_migration::cache_migration_delete_source,
         ])
         .setup(|app| {
+            startup_window::guard(app.handle());
             let task_events=app.handle().clone();
             app.state::<Arc<TaskManager>>().set_event_sink(Arc::new(move |snapshot| {
                 commands::retain_task_outcome(&snapshot);
@@ -335,6 +341,9 @@ pub fn run() {
                 .clone();
 
             // 创建托盘图标
+            #[cfg(windows)]
+            let tray_icon = desktop_icons::tray_icon(app.handle());
+            #[cfg(not(windows))]
             let tray_icon = app.default_window_icon().cloned().expect("no default icon");
             let tray = TrayIconBuilder::new()
                 .icon(tray_icon)
@@ -343,6 +352,7 @@ pub fn run() {
                 .on_menu_event(move |app, event| {
                     match event.id().as_ref() {
                         "show" => {
+                            if startup_window::native(app) && !startup_window::ready(app) { return; }
                             if let Some(w) = app.get_webview_window("main") {
                                 let _ = w.show();
                                 let _ = w.set_focus();
@@ -365,6 +375,7 @@ pub fn run() {
                 })
                 .on_tray_icon_event(|tray, event| {
                     if let tauri::tray::TrayIconEvent::DoubleClick { .. } = event {
+                        if startup_window::native(tray.app_handle()) && !startup_window::ready(tray.app_handle()) { return; }
                         if let Some(w) = tray.app_handle().get_webview_window("main") {
                             let _ = w.show();
                             let _ = w.set_focus();
@@ -372,6 +383,9 @@ pub fn run() {
                     }
                 })
                 .build(app)?;
+
+            #[cfg(windows)]
+            desktop_icons::follow_display(&tray);
 
             // 窗口关闭时最小化到托盘而非退出
             let window = app.get_webview_window("main").unwrap();
@@ -386,7 +400,7 @@ pub fn run() {
 
             Ok(())
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while building tauri application")
         .run(|_app, event| {
             // 进程真正退出前 checkpoint 并关闭所有 mbtiles 连接，避免 -wal/-shm 残留

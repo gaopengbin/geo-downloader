@@ -1,6 +1,6 @@
 [package]
 name = "geo-downloader"
-version = "3.6.32"
+version = "3.6.33"
 description = "GeoDownloader - 地理空间数据下载与导出工具"
 authors = ["you"]
 license = "MIT"
@@ -95,6 +95,9 @@ open = "5"
 # Native reference image tiles (system fonts, no embedded CJK font package)
 tiny-skia = "0.11.4"
 ttf-parser = "0.25.1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_HiDpi"] }
 
 [features]
 default = []

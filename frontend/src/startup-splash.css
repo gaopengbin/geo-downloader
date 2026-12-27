@@ -1,0 +1,55 @@
+@import "./brand/launch.css";
+
+#geod-startup {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: hsl(0 0% 99.5%);
+  color: hsl(240 10% 8%);
+  user-select: none;
+  pointer-events: none;
+}
+.dark #geod-startup {
+  background: hsl(220 13% 10%);
+  color: hsl(0 0% 92%);
+}
+.startup-drag {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 48px;
+  pointer-events: auto;
+}
+/* The app can paint even when startup-boot.js is unavailable. */
+#root:not(:empty) + #geod-startup:not([data-hold]) { opacity: 0; visibility: hidden; }
+#root:not(:empty) + #geod-startup:not([data-hold]) .startup-drag { pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  #root:not(:empty) + #geod-startup:not([data-hold]) {
+    transition: opacity 140ms ease-in-out, visibility 0s linear 140ms;
+  }
+  #root:not(:empty) + #geod-startup:not([data-hold]) .startup-wordmark {
+    opacity: 0;
+    transition: opacity 60ms ease-out;
+  }
+}
+
+/* Keep a static safety surface for the native watchdog, never play a second
+   logo animation behind the desktop intro. */
+[data-native-intro] .startup-wordmark * { animation: none !important; }
+.startup-reload {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 14%;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  color: inherit;
+  background: transparent;
+  border-radius: 8px;
+  font: 13px system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}

@@ -2,12 +2,21 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/geod-symbol-blue.png" />
+    <link rel="icon" type="image/svg+xml" href="/src/brand/geod-small.svg?inline" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+    <title>GeoDownloader</title>
+    <link rel="stylesheet" href="/src/startup-splash.css" />
   </head>
   <body>
     <div id="root"></div>
+    <div id="geod-startup" role="status" aria-label="GeoD">
+      <div data-tauri-drag-region class="startup-drag"></div>
+      <div class="startup-wordmark" aria-hidden="true">
+        <div class="startup-sign">%GEOD_STARTUP_MARKUP%</div>
+        <div class="startup-name">GeoD</div>
+      </div>
+    </div>
+    <script src="/startup-boot.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

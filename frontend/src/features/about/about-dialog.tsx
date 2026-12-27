@@ -1,3 +1,4 @@
+import geodSymbol from '@/brand/geod.svg?no-inline'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Info, RefreshCw } from 'lucide-react'
@@ -66,7 +67,7 @@ export function AboutDialog() {
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <img src="/geod-symbol-blue.png" alt="" aria-hidden="true" className="size-8 object-contain" />
+            <img src={geodSymbol} alt="" aria-hidden="true" className="size-8 object-contain" />
             GeoDownloader
           </DialogTitle>
           <DialogDescription>

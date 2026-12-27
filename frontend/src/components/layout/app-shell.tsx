@@ -1,5 +1,6 @@
 import type { MouseEvent, PropsWithChildren, ReactNode } from 'react'
 import { Minus, Square, X } from 'lucide-react'
+import geodSymbol from '@/brand/geod-small.svg?inline'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -61,7 +62,7 @@ export function AppShell({ children, modeSlot, headerExtras }: AppShellProps) {
       >
         <div data-tauri-drag-region className="flex select-none items-center gap-3">
           <div data-tauri-drag-region className="flex items-center gap-2">
-            <img src="/geod-symbol-blue.png" alt="" aria-hidden="true" draggable={false} className="size-8 shrink-0 object-contain" />
+            <img src={geodSymbol} alt="" aria-hidden="true" draggable={false} className="pointer-events-none size-6 shrink-0 object-contain" />
             <span data-tauri-drag-region className="text-sm font-semibold tracking-tight">
               <span className="text-primary">GeoD</span>
               <span className="text-foreground/85">ownloader</span>

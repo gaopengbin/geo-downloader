@@ -1,0 +1,57 @@
+/* GeoD · Slanted glass G. Ink and highlight share the actual logo outline.
+   The static SVG is already complete. The desktop surface owns the native startup clock. */
+.startup-wordmark {
+  position: relative;
+  top: -4%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(4px, 1.2vh, 12px);
+  pointer-events: none;
+}
+.startup-sign {
+  width: clamp(80px, min(24vw, 14vh), 136px);
+  aspect-ratio: 1;
+}
+.startup-sign svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.startup-name {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: clamp(20px, min(5.4vw, 3.2vh), 30px);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -.05em;
+  white-space: nowrap;
+}
+.startup-name span { font-weight: 450; letter-spacing: -.037em; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .startup-name { animation: geod-type-in 740ms cubic-bezier(.2,.8,.24,1) 340ms both; }
+  .startup-sign { animation: geod-settle 1050ms cubic-bezier(.17,.72,.18,1) both; }
+  .startup-sign :is(.geod-body, .geod-bar) { transform-box: fill-box; transform-origin: center; }
+  .startup-sign .geod-body { animation: geod-rise 900ms cubic-bezier(.16,.75,.22,1) both; }
+  .startup-sign .geod-bar { animation: geod-dock 840ms cubic-bezier(.18,.79,.15,1) 180ms both; }
+  .startup-sign .geod-glint { animation: geod-glide 1120ms cubic-bezier(.35,.15,.23,.9) 360ms both; }
+}
+@keyframes geod-settle {
+  from { transform: scale(.90); }
+  to { transform: scale(1); }
+}
+@keyframes geod-rise {
+  from { transform: translate(-7px, 5px) scale(.93); opacity: .47; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes geod-dock {
+  0% { transform: translate(33px, -5px) scaleX(.54); opacity: 0; }
+  70% { transform: translate(-1.5px, .25px) scaleX(1.025); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes geod-glide {
+  0% { transform: translateX(-10px); opacity: 0; }
+  33% { opacity: .96; }
+  72% { opacity: .64; }
+  100% { transform: translateX(202px); opacity: 0; }
+}
+@keyframes geod-type-in {
+  from { transform: translateY(7px); opacity: .06; }
+  to { transform: none; opacity: 1; }
+}
