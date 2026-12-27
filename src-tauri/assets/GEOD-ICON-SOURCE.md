@@ -1,10 +1,10 @@
-# GeoD original blue G
+# GeoD blue G
 
-Reuses the original GeoD blue gradient G used by the first GeoD Agent desktop implementation.
+The blue mark belongs to GeoD. GeoD Agent uses the violet version of the same silhouette.
 
-- Repository: https://github.com/gaopengbin/geod-agent
-- Source commit: d576417875436cb3052b815ce7fe3c4fa9213ce9
-- Source path: apps/geod-agent-desktop/assets/geod-symbol.png
-- SHA-256: ad28ec7751fc8d6ae9abae81038ad0ad408a642439bc34d26528189b95958000
-- Native desktop icon formats generated with cargo tauri icon.
-- No recoloring, badge, new background or shape changes.
+- Master artwork is stored in [geod.svg](geod.svg).
+- The large PNG is [geod-icon-source.png](geod-icon-source.png).
+- Desktop icons use size-specific renders for small displays.
+- The website uses the same [master](../../website/public/geod-site/g/geod.svg) and [small mark](../../website/public/geod-site/g/geod-small.svg).
+
+The SHA-256 of the master is 3ae211421d85a638715c5d3aebe9ed5e2749792692f76e9b0e074e3ce0fca164.

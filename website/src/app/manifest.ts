@@ -10,11 +10,9 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: "#ffffff",
     theme_color: "#2563eb",
     icons: [
-      {
-        src: "/geod-site/logo-symbol.png",
-        sizes: "1254x1254",
-        type: "image/png",
-      },
+      { src: "/geod-site/g/geod-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/geod-site/g/geod-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/geod-site/g/geod.svg", sizes: "any", type: "image/svg+xml" },
     ],
   };
 }

@@ -1,13 +1,13 @@
-<h1 align="center">
-  <img width="2172" height="724" alt="GeoD" src="https://github.com/user-attachments/assets/107849ff-eb30-425a-91d8-b93b9048dae7" />
-</h1>
+<p align="center"><img src="website/public/geod-site/g/geod-256.png" width="80" alt="GeoD" /></p>
+
+<h1 align="center">GeoD</h1>
 
 <p align="center">
   <a href="README.md">简体中文</a> · <b>English</b>
 </p>
 
 <p align="center">
-  <a href="https://geodownloader.pages.dev"><b>Website</b></a> ·
+  <a href="https://geod.laogao.xyz/en"><b>Website</b></a> ·
   <a href="https://github.com/gaopengbin/geo-downloader/releases/latest"><b>Download</b></a> ·
   <a href="https://github.com/gaopengbin/geo-downloader/discussions"><b>Discussions</b></a> ·
   <a href="https://github.com/gaopengbin/geo-downloader/issues"><b>Issues</b></a>

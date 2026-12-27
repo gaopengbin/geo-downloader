@@ -185,6 +185,14 @@
   .emptyState { padding: 48px 20px; }
   .infoStrip { margin-top: 18px; }
 }
-@media (max-width: 360px) { .brand > span { display: none; } .topbarActions { gap: 6px; } }
+/* The brand already links to the homepage on compact screens. */
+@media (max-width: 520px) {
+  .topbarActions .homeLink { display: none; }
+  .topbarActions { flex: none; white-space: nowrap; }
+}
+@media (max-width: 410px) {
+  .brand > span { display: none; }
+  .topbarActions { gap: 6px; }
+}
 @media (min-width: 861px) and (max-height: 640px) { .sidebar { position: static; height: auto; min-height: calc(100dvh - 68px); } }
 @media (prefers-reduced-motion: reduce) { .sectionContent, .spinning { animation: none; } .quickProduct:hover { transform: none; } }

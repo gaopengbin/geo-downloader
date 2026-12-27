@@ -1,14 +1,13 @@
-<h1 align="center">
-<img width="2172" height="724" alt="ChatGPT Image 2026年6月9日 21_38_21" src="https://github.com/user-attachments/assets/107849ff-eb30-425a-91d8-b93b9048dae7" />
+<p align="center"><img src="website/public/geod-site/g/geod-256.png" width="80" alt="GeoD" /></p>
 
-</h1>
+<h1 align="center">GeoD</h1>
 
 <p align="center">
   <b>简体中文</b> · <a href="README_EN.md">English</a>
 </p>
 
 <p align="center">
-  <a href="https://geodownloader.pages.dev"><b>官网</b></a> ·
+  <a href="https://geod.laogao.xyz/"><b>官网</b></a> ·
   <a href="https://github.com/gaopengbin/geo-downloader/releases/latest"><b>下载安装</b></a> ·
   <a href="https://github.com/gaopengbin/geo-downloader/discussions"><b>Discussions</b></a> ·
   <a href="https://github.com/gaopengbin/geo-downloader/issues"><b>Issues</b></a>

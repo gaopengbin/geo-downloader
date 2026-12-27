@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { LocaleProvider } from "./_components/LocaleProvider";
 import { type Locale } from "@/lib/i18n";
-import { DEFAULT_OG_IMAGE, SITE_URL, SITE_URL_OBJECT } from "@/lib/site";
+import { SITE_URL, SITE_URL_OBJECT } from "@/lib/site";
 import { ProductPageView } from "@/app/_components/ProductAnalytics";
 import StructuredData from "@/app/_components/StructuredData";
 
@@ -23,18 +23,11 @@ export const metadata: Metadata = {
     title: "GeoD · AI 地理数据助手与 GIS 下载工具",
     description:
       "用 AI 对话配置图源与任务，在本机下载影像、DEM、矢量和三维数据。",
-    images: [DEFAULT_OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: "GeoD · AI 地理数据助手与 GIS 下载工具",
     description: "用 AI 对话配置图源与任务，在本机下载影像、DEM、矢量和三维数据。",
-    images: [DEFAULT_OG_IMAGE],
-  },
-  icons: {
-    icon: "/geod-site/logo-symbol.png",
-    shortcut: "/geod-site/logo-symbol.png",
-    apple: "/geod-site/logo-symbol.png",
   },
   manifest: "/manifest.webmanifest",
   authors: [{ name: "gaopengbin", url: "https://github.com/gaopengbin" }],

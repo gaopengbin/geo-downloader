@@ -1,11 +1,5 @@
 (function () {
-  var layerIcon = [
-    '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"',
-    ' viewBox="0 0 24 24" aria-hidden="true">',
-    '<path d="m4 7 8-4 8 4-8 4-8-4Z"/>',
-    '<path d="m4 12 8 4 8-4M4 17l8 4 8-4"/>',
-    '</svg>',
-  ].join('');
+  var brandMark = '<img src="./images/geod.svg" alt="" width="32" height="32">';
 
   var downloadIcon = [
     '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"',
@@ -25,7 +19,7 @@
       this.innerHTML = [
         '<nav class="site-nav" aria-label="主导航"><div class="nav-inner">',
         '<a href="./" class="brand" aria-label="GeoD 首页">',
-        '<span class="brand-mark">', layerIcon, '</span><span>GeoD</span></a>',
+        '<span class="brand-mark">', brandMark, '</span><span>GeoD</span></a>',
         '<div class="nav-links">',
         '<a href="./#features"', currentAttribute('home', current), '>能力</a>',
         '<a href="./#screenshots">界面</a>',
@@ -42,7 +36,7 @@
     connectedCallback() {
       this.innerHTML = [
         '<footer class="site-footer"><div class="footer-inner">',
-        '<div><div class="footer-brand">GeoD</div>',
+        '<div><div class="footer-brand">', brandMark, 'GeoD</div>',
         '<p>&copy; 2024-2026 · 免费开源 · MIT License</p></div>',
         '<div class="footer-links">',
         '<a href="./">首页</a>',

@@ -1,3 +1,4 @@
+import { AGENT_POSTER } from "@/lib/site";
 import { LocalizedContent } from "@/app/_components/LocaleProvider";
 import { type Locale } from "@/lib/i18n";
 import StructuredData from "@/app/_components/StructuredData";
@@ -24,9 +25,7 @@ export const metadata: Metadata = {
     title: "GeoD Agent｜用对话完成地理数据任务",
     description: "对话、地图与成果，在一个工作区中。Windows 正式版 0.2.19 现已发布。",
     url: "/agent",
-    images: [{ url: "/geod-site/agent/demo-poster-20261008-v6.jpg", width: 1920, height: 1080, alt: "GeoD Agent 对话与地图工作区" }],
   },
-  twitter: { card: "summary_large_image", images: ["/geod-site/agent/demo-poster-20261008-v6.jpg"] },
 };
 
 const steps = [
@@ -58,7 +57,7 @@ export default function AgentPage({ locale = "zh" }: { locale?: Locale }) {
   return (
     <LocalizedContent><SpacePage>
       <StructuredData kind="agent" locale={locale} />
-      <Header appearance="space" />
+      <Header appearance="space" product="agent" />
       <main className={styles.page}>
         <section className={styles.hero} aria-labelledby="agent-title">
           <a className={styles.welcomeBanner} href="#trial"><Gift size={19} aria-hidden="true" /><strong>新用户赠送 20,000 Credits 体验额度</strong><span>限量 100 名</span><ArrowRight size={16} aria-hidden="true" /></a>
@@ -95,11 +94,11 @@ export default function AgentPage({ locale = "zh" }: { locale?: Locale }) {
 
         <section id="demo" className={styles.demo} aria-labelledby="demo-title">
           <div className={styles.demoHeading}><div><span className={styles.eyebrow}>真实操作演示 · 3 分 52 秒</span><h2 id="demo-title">配置、下载、查看成果，用对话完成。</h2></div><p>从空白会话开始，演示图源配置、MCP 接入、参数确认、影像下载和定时任务。</p></div>
-          <video className={styles.demoVideo} controls playsInline preload="none" poster="/geod-site/agent/demo-poster-20261008-v6.jpg" aria-label="GeoD Agent 完整操作演示（中文配音与字幕）">
-            <source src="/geod-site/agent/geod-agent-demo-20261008-v6.mp4" type="video/mp4" />
-            <a href="/geod-site/agent/geod-agent-demo-20261008-v6.mp4">打开演示视频</a>
+          <video className={styles.demoVideo} controls playsInline preload="none" poster={AGENT_POSTER} aria-label="GeoD Agent 完整操作演示（中文配音与字幕）">
+            <source src="/geod-site/agent/geod-agent-demo-20261008-v6.mp4?v=g1" type="video/mp4" />
+            <a href="/geod-site/agent/geod-agent-demo-20261008-v6.mp4?v=g1">打开演示视频</a>
           </video>
-          <div className={styles.demoCaption}><span>中文配音与字幕 · 思考与等待加速呈现 · 当前开发版实录</span><a href="/geod-site/agent/geod-agent-demo-20261008-v6.mp4" download>下载视频 <ArrowUpRight size={14} aria-hidden="true" /></a></div>
+          <div className={styles.demoCaption}><span>中文配音与字幕 · 思考与等待加速呈现 · 2026 年 10 月实录，已更新品牌标志</span><a href="/geod-site/agent/geod-agent-demo-20261008-v6.mp4?v=g1" download>下载视频 <ArrowUpRight size={14} aria-hidden="true" /></a></div>
         </section>
 
         <section id="workspace" className={styles.workspace} aria-labelledby="workspace-title">
@@ -124,8 +123,8 @@ export default function AgentPage({ locale = "zh" }: { locale?: Locale }) {
         <section id="candidate" className={styles.candidate} aria-labelledby="candidate-title">
           <div className={styles.candidateHeading}><div><span className={styles.eyebrow}>0.2.19 · 正式版</span><h2 id="candidate-title">重要选择，留给你。<br />繁琐步骤，交给工具。</h2></div><p>新版会核对本机组件，比较下载量，优先选择更小的更新包。同一次启动中再次检查更新，可以直接安装已验证的文件。连接本机服务时，也能看清是连接失败还是等待响应超时。</p></div>
           <div className={styles.highlightGrid}>
-            <article><div className={styles.highlightText}><span className={styles.badge}>需求确认</span><h3>坐标系和历史时期，先选清楚。</h3><p>未明确的参数用选项卡询问。卡片留在会话中，可稍后打开；只改缩放等级时沿用已确认坐标系。</p></div><a className={styles.choiceScreenshot} href="/geod-site/agent/coordinate-choice.png" target="_blank" rel="noopener noreferrer" aria-label="查看完整的坐标系选择卡片"><img src="/geod-site/agent/coordinate-choice.png" width={620} height={760} alt="导出坐标系选择卡片，可选择 WGS84、Web 墨卡托、CGCS2000 或自定义坐标系" loading="lazy" /></a></article>
-            <article><div className={styles.highlightText}><span className={styles.badge}>按需安装</span><h3>需要哪项 GIS 能力，就安装哪项。</h3><p>五项 GIS 技能可独立安装，共享已下载依赖。主安装包移除 Java 与本地 OCR；需要时再补充处理能力。</p></div><ul className={styles.skillList}>{gisSkills.map(([name, purpose]) => <li key={name}><Check size={18} aria-hidden="true" /><div><strong>{name}</strong><span>{purpose}</span></div></li>)}</ul><a className={styles.skillScreenshotLink} href="/geod-site/agent/gis-skills-light-20261008.png" target="_blank" rel="noopener noreferrer">查看技能界面截图 <ArrowUpRight size={15} aria-hidden="true" /></a></article>
+            <article><div className={styles.highlightText}><span className={styles.badge}>需求确认</span><h3>坐标系和历史时期，先选清楚。</h3><p>未明确的参数用选项卡询问。卡片留在会话中，可稍后打开；只改缩放等级时沿用已确认坐标系。</p></div><a className={styles.choiceScreenshot} href="/geod-site/agent/coordinate-choice.png?v=g1" target="_blank" rel="noopener noreferrer" aria-label="查看完整的坐标系选择卡片"><img src="/geod-site/agent/coordinate-choice.png?v=g1" width={620} height={760} alt="导出坐标系选择卡片，可选择 WGS84、Web 墨卡托、CGCS2000 或自定义坐标系" loading="lazy" /></a></article>
+            <article><div className={styles.highlightText}><span className={styles.badge}>按需安装</span><h3>需要哪项 GIS 能力，就安装哪项。</h3><p>五项 GIS 技能可独立安装，共享已下载依赖。主安装包移除 Java 与本地 OCR；需要时再补充处理能力。</p></div><ul className={styles.skillList}>{gisSkills.map(([name, purpose]) => <li key={name}><Check size={18} aria-hidden="true" /><div><strong>{name}</strong><span>{purpose}</span></div></li>)}</ul><a className={styles.skillScreenshotLink} href="/geod-site/agent/gis-skills-light-20261008.png?v=g1" target="_blank" rel="noopener noreferrer">查看技能界面截图 <ArrowUpRight size={15} aria-hidden="true" /></a></article>
           </div>
           <div className={styles.candidateFooter}><span><Check size={16} aria-hidden="true" />下载、拼接、裁剪分别显示状态</span><span><Check size={16} aria-hidden="true" />一键打开成果目录</span><span><Check size={16} aria-hidden="true" />大段坐标通过文件引用传递</span></div>
           <p className={styles.finePrint}>界面来自真实组件验证；截图中的选择与安装状态用于展示交互。验证范围见版本说明，全新 Windows 尚未覆盖。</p>
@@ -145,9 +144,9 @@ export default function AgentPage({ locale = "zh" }: { locale?: Locale }) {
             <p className={styles.prompt}>“下载昌平最新的影像。”</p>
             <p>本机已完成昌平区 704 张瓦片下载、行政边界裁剪与 GeoTIFF 输出。打开地图核对覆盖范围，在任务区查看完成状态、实际文件大小和成果目录。</p>
             <div className={styles.exampleFacts}><span><strong>704</strong>张实际瓦片</span><span><strong>158.9 MB</strong>实际成果</span></div>
-            <p className={styles.finePrint}>成果下载于 2026-10-06 · 当前浅色开发版截图<br />Esri World Imagery · Z14 · EPSG:3857 · 8192 × 5632 像素。截图中的文件大小和完成状态均来自实际任务。</p>
+            <p className={styles.finePrint}>成果下载于 2026-10-06 · 2026 年 10 月浅色开发版截图<br />Esri World Imagery · Z14 · EPSG:3857 · 8192 × 5632 像素。截图中的文件大小和完成状态均来自实际任务。</p>
           </div>
-          <figure><a href="/geod-site/agent/imagery-light-20261008.png" target="_blank" rel="noopener noreferrer" aria-label="查看完整的昌平区影像成果截图"><img src="/geod-site/agent/imagery-light-20261008.png" width={1440} height={900} alt="当前浅色开发版：昌平区影像按边界裁剪并加载到地图，任务面板展示真实完成状态和成果大小" loading="lazy" /></a><figcaption>当前开发版实拍 · 昌平区本机成果与地图 <ArrowUpRight size={14} aria-hidden="true" /></figcaption></figure>
+          <figure><a href="/geod-site/agent/imagery-light-20261008.png?v=g1" target="_blank" rel="noopener noreferrer" aria-label="查看完整的昌平区影像成果截图"><img src="/geod-site/agent/imagery-light-20261008.png?v=g1" width={1440} height={900} alt="2026 年 10 月浅色开发版：昌平区影像按边界裁剪并加载到地图，任务面板展示真实完成状态和成果大小" loading="lazy" /></a><figcaption>2026 年 10 月实拍 · 昌平区本机成果与地图 <ArrowUpRight size={14} aria-hidden="true" /></figcaption></figure>
         </section>
 
         <section className={styles.boundaries} aria-labelledby="boundaries-title">
@@ -174,7 +173,7 @@ export default function AgentPage({ locale = "zh" }: { locale?: Locale }) {
 
         <div className={styles.related}><p><strong>GeoD Agent</strong> 是独立桌面产品；<Link href="/mcp">GeoD MCP</Link> 是供其他 Agent 调用的工具接入方式，两者的安装与使用入口不同。</p><Link href="/">返回 GeoD 官网 <ArrowRight size={15} aria-hidden="true" /></Link></div>
       </main>
-      <Footer appearance="space" />
+      <Footer appearance="space" product="agent" />
     </SpacePage></LocalizedContent>
   );
 }

@@ -15,7 +15,8 @@ export const metadata: Metadata = {
   title: "GeoD 地图创作｜从一句话，到一张地图",
   description: "描述地点、主题与风格，以真实地理资料为基础，预览、调整并导出地形、影像与专题地图。",
   alternates: { canonical: "/geod" },
-  openGraph: { images: [{ url: showcase.hero.src, width: showcase.hero.width, height: showcase.hero.height, alt: "GeoD 尼泊尔河谷沙盘风格示例" }] },
+  openGraph: { images: [{ url: "/geod-site/g/geod-map-cover-zh.jpg", width: 1280, height: 640, alt: "GeoD 地图创作与尼泊尔河谷示例" }] },
+  twitter: { card: "summary_large_image", images: ["/geod-site/g/geod-map-cover-zh.jpg"] },
 };
 
 const examplesUrl = "/geod/examples";

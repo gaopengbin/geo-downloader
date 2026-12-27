@@ -17,8 +17,8 @@ export default function AgentSection() {
           <p className={styles.releaseNote}>Windows 正式版 · 支持签名在线更新</p>
         </div>
         <figure className={styles.homeFigure}>
-          <a href="/agent#workspace" aria-label="查看 GeoD Agent 开发版工作区"><img src="/geod-site/agent/workbench-light-20261008.png" alt="GeoD Agent 当前开发版：路线范围影像已完成，地图显示真实成果，任务区展示文件大小与坐标系" width={1440} height={900} loading="lazy" /></a>
-          <figcaption>当前开发版实拍 · 本机下载成果</figcaption>
+          <a href="/agent#workspace" aria-label="查看 GeoD Agent 开发版工作区"><img src="/geod-site/agent/workbench-light-20261008.png?v=g1" alt="GeoD Agent 2026 年 10 月开发版：路线范围影像已完成，地图显示真实成果，任务区展示文件大小与坐标系" width={1440} height={900} loading="lazy" /></a>
+          <figcaption>2026 年 10 月实拍 · 本机下载成果</figcaption>
         </figure>
       </div>
       <div className={styles.homeFeatures} aria-label="GeoD Agent 数据能力">{dataTypes.map(({ id, title, Icon }) => <a href={`/agent#${id}`} key={id}><Icon size={22} strokeWidth={1.6} aria-hidden="true" /><span>{title}</span><ArrowRight size={15} aria-hidden="true" /></a>)}</div>

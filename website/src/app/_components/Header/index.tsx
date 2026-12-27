@@ -18,6 +18,7 @@ import styles from "./styles.module.css";
 interface HeaderProps extends React.HTMLProps<HTMLElement> {
   isHome?: boolean;
   appearance?: "default" | "space";
+  product?: "geod" | "agent";
 }
 
 const productLinks: HeaderNavLink[] = [
@@ -30,7 +31,7 @@ const productLinks: HeaderNavLink[] = [
   { content: "GitHub", href: "https://github.com/gaopengbin", target: "_blank", leadingIcon: <Github size={17} aria-hidden="true" /> },
 ].filter(link => MAP_CREATION_VISIBLE || link.href !== MAP_WORKSPACE_URL);
 
-const Header: React.FC<HeaderProps> = ({ isHome, appearance = "default", className, ...rest }) => {
+const Header: React.FC<HeaderProps> = ({ isHome, appearance = "default", product, className, ...rest }) => {
   const [user, setUser] = useState<GeoDAccount["user"] | undefined>(undefined);
 
   useEffect(() => {
@@ -70,7 +71,7 @@ const Header: React.FC<HeaderProps> = ({ isHome, appearance = "default", classNa
         <div className={styles.content}>
           <div className={cn(styles.logo, "z-10")}>
             <Link href={urls.getHomeUrl()}>
-              <Logo appearance={appearance} />
+              <Logo product={product} appearance={appearance} />
             </Link>
           </div>
           <div className={styles.desktopNav}>

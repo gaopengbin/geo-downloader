@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="24" height="24" aria-hidden="true">
+  <defs>
+    <path id="geod-agent-small-outline" d="M120 20L112 42H60Q51 42 48 50L36 79Q33 87 42 87H71L75 77H102L90 108H25Q2 108 10 84L27 42Q35 20 57 20Z"/>
+    <linearGradient id="geod-agent-small-core" gradientUnits="userSpaceOnUse" x1="51" y1="20" x2="40" y2="108">
+      <stop offset="0" stop-color="#2331BC"/>
+      <stop offset="0.5" stop-color="#3B2CCA"/>
+      <stop offset="1" stop-color="#260593"/>
+    </linearGradient>
+    <radialGradient id="geod-agent-small-sky" gradientUnits="userSpaceOnUse" cx="36" cy="20" r="44">
+      <stop offset="0" stop-color="#84EAFF" stop-opacity="0.98"/>
+      <stop offset="0.5" stop-color="#505DFF" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#3C63F5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="geod-agent-small-pool" gradientUnits="userSpaceOnUse" cx="111" cy="104" r="35">
+      <stop offset="0" stop-color="#E9AEFF" stop-opacity="0.98"/>
+      <stop offset="0.5" stop-color="#6434ED" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#3C63F5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="geod-agent-small-shine" gradientUnits="userSpaceOnUse" cx="38" cy="23" r="30">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.37" stop-color="#CDBBFF" stop-opacity="0.57"/>
+      <stop offset="1" stop-color="#3C63F5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="geod-agent-small-blue" gradientUnits="userSpaceOnUse" cx="10" cy="75" r="34">
+      <stop offset="0" stop-color="#5337EC" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#3C63F5" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="geod-agent-small-lightBar" gradientUnits="userSpaceOnUse" x1="73" y1="52" x2="97" y2="71">
+      <stop offset="0" stop-color="#795AFA"/>
+      <stop offset="0.5" stop-color="#9265FA"/>
+      <stop offset="1" stop-color="#BD8AFF"/>
+    </linearGradient>
+  </defs>
+  <g class="geod-body">
+    <use fill="url(#geod-agent-small-core)" href="#geod-agent-small-outline"/>
+    <use fill="url(#geod-agent-small-sky)" href="#geod-agent-small-outline"/>
+    <use fill="url(#geod-agent-small-pool)" href="#geod-agent-small-outline"/>
+    <use fill="url(#geod-agent-small-shine)" href="#geod-agent-small-outline"/>
+    <use fill="url(#geod-agent-small-blue)" href="#geod-agent-small-outline"/>
+    <use fill="#8072FF" href="#geod-agent-small-outline" opacity=".52"/>
+  </g>
+  <g class="geod-bar">
+    <path fill="url(#geod-agent-small-lightBar)" d="M56 69L63 53H111L105 69Z"/>
+  </g>
+</svg>

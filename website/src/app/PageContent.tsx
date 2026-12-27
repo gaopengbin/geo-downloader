@@ -1,6 +1,5 @@
 import { LocalizedContent } from "@/app/_components/LocaleProvider";
 import type { Metadata } from "next";
-import { DEFAULT_OG_IMAGE } from "@/lib/site";
 import SDKPage from "./sdk/SdkPage";
 
 export const metadata: Metadata = {
@@ -12,7 +11,6 @@ export const metadata: Metadata = {
   },
   openGraph: {
     url: "/",
-    images: [DEFAULT_OG_IMAGE],
   },
 };
 

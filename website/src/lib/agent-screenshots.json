@@ -4,91 +4,92 @@
   "images": [
     {
       "target": "/geod-site/agent/workbench-light-20261008.png",
-      "source": "G:\\code\\geod-agent\\artifacts\\site-screens-20261008\\current-native.png",
-      "sha256": "0312f05648148fe6ca733705592970725978928e029eb3ac007dae937bf373e1",
+      "sha256": "17d167c4ad96a8c3527a88ec2cfe36e02b042450e28c338c5944e89ca573a7b1",
       "width": 1440,
       "height": 900,
       "capturedAt": "2026-10-07T15:53:36.806Z",
       "appearance": "light",
       "runtime": "Actual native Tauri development WebView",
-      "data": "Existing local task, settings or configured service"
+      "data": "Existing local task, settings or configured service",
+      "captureSha256": "0312f05648148fe6ca733705592970725978928e029eb3ac007dae937bf373e1"
     },
     {
       "target": "/geod-site/agent/imagery-light-20261008.png",
-      "source": "G:\\code\\geod-agent\\artifacts\\site-screens-20261008\\imagery-light.png",
-      "sha256": "fdbce0102b7b43d5f630ff6672c3e87ac77896db11e7977f35a112fd25f90b0a",
+      "sha256": "17ab5a4805a16b95b3083fcadf8201573f2a51254c465b0fdcb1382f2e542032",
       "width": 1440,
       "height": 900,
       "capturedAt": "2026-10-07T16:00:32.762Z",
       "appearance": "light",
       "runtime": "Actual native Tauri development WebView",
-      "data": "Existing local task, settings or configured service"
+      "data": "Existing local task, settings or configured service",
+      "captureSha256": "fdbce0102b7b43d5f630ff6672c3e87ac77896db11e7977f35a112fd25f90b0a"
     },
     {
       "target": "/geod-site/agent/scene-light-20261008.png",
-      "source": "G:\\code\\geod-agent\\artifacts\\site-screens-20261008\\scene-light.png",
-      "sha256": "b245dd624066ceaf7ee46accbc820b8955b30331afea913f12b046d00e40c8f6",
+      "sha256": "aa8c862b8e63a0418e908fd5210a014ac62de394618c72896fa0e1c44d1e0690",
       "width": 1440,
       "height": 900,
       "capturedAt": "2026-10-07T16:00:49.287Z",
       "appearance": "light",
       "runtime": "Actual native Tauri development WebView",
-      "data": "Existing local task, settings or configured service"
+      "data": "Existing local task, settings or configured service",
+      "captureSha256": "b245dd624066ceaf7ee46accbc820b8955b30331afea913f12b046d00e40c8f6"
     },
     {
       "target": "/geod-site/agent/sources-light-20261008.png",
-      "source": "G:\\code\\geod-agent\\artifacts\\site-screens-20261008\\sources-light.png",
-      "sha256": "ab2c1aaa37a432e75bcd42728e9e311f0d7ed6975183e9cacf342319a1a715fb",
+      "sha256": "24f31935fb5d8852516b9057316b1457e444fc444f70e99016d1449007dc027a",
       "width": 1440,
       "height": 900,
       "capturedAt": "2026-10-07T15:56:58.769Z",
       "appearance": "light",
       "runtime": "Actual native Tauri development WebView",
-      "data": "Existing local task, settings or configured service"
+      "data": "Existing local task, settings or configured service",
+      "captureSha256": "ab2c1aaa37a432e75bcd42728e9e311f0d7ed6975183e9cacf342319a1a715fb"
     },
     {
       "target": "/geod-site/agent/ranges-light-20261008.png",
-      "source": "G:\\code\\geod-agent\\artifacts\\site-screens-20261008\\boundaries-light.png",
-      "sha256": "705cafee093eb70d25f4de00ace10c8a38c3367d9ad9d63b7a186db416fd971e",
+      "sha256": "ad8ce2fa4bebc787ad5f236c4263be222f68f23e9c8967b9ca382481e46fa58e",
       "width": 1440,
       "height": 900,
       "capturedAt": "2026-10-07T16:00:33.420Z",
       "appearance": "light",
       "runtime": "Actual native Tauri development WebView",
-      "data": "Existing local task, settings or configured service"
+      "data": "Existing local task, settings or configured service",
+      "captureSha256": "705cafee093eb70d25f4de00ace10c8a38c3367d9ad9d63b7a186db416fd971e"
     },
     {
       "target": "/geod-site/agent/schedules-light-20261008.png",
-      "source": "G:\\code\\geod-agent\\artifacts\\site-screens-20261008\\schedules-light.png",
-      "sha256": "e5389ef627fdf275ecd9fe22f8adf839da7c821d74c2662ddbe933ce95908e73",
+      "sha256": "c84b387413bcc14261258de88f4cc65480ea64c4a21a5932d8c0dda531cae63b",
       "width": 1440,
       "height": 900,
       "capturedAt": "2026-10-07T15:57:00.661Z",
       "appearance": "light",
       "runtime": "Actual native Tauri development WebView",
-      "data": "Unsaved scheduler setup; no task created"
+      "data": "Unsaved scheduler setup; no task created",
+      "captureSha256": "e5389ef627fdf275ecd9fe22f8adf839da7c821d74c2662ddbe933ce95908e73"
     },
     {
       "target": "/geod-site/agent/connectors-light-20261008.png",
-      "source": "G:\\code\\geod-agent\\artifacts\\site-screens-20261008\\connectors-light.png",
-      "sha256": "88caea0c2c9b113750969186b5451c3025dda5bb0a360554b638e87f75ec2644",
+      "sha256": "28e176f966352516265b08a339162183e2136fb5b9684a4652aab74e9ae1002b",
       "width": 1440,
       "height": 900,
       "capturedAt": "2026-10-07T16:02:31.978Z",
       "appearance": "light",
       "runtime": "Actual native Tauri development WebView",
-      "data": "Existing local task, settings or configured service"
+      "data": "Existing local task, settings or configured service",
+      "captureSha256": "88caea0c2c9b113750969186b5451c3025dda5bb0a360554b638e87f75ec2644"
     },
     {
       "target": "/geod-site/agent/gis-skills-light-20261008.png",
-      "source": "G:\\code\\geod-agent\\artifacts\\site-screens-20261008\\gis-skills-light.png",
-      "sha256": "46dec19c92087122c753d53d99942543f5ec3a00ebfed4715c172f47bb55d5b2",
+      "sha256": "8229290ff0847b1b7baa000752486e30f5f645c8e3445c086273ec62ddcd3b77",
       "width": 1440,
       "height": 900,
       "capturedAt": "2026-10-07T16:00:59.218Z",
       "appearance": "light",
       "runtime": "Actual native Tauri development WebView",
-      "data": "Existing local task, settings or configured service"
+      "data": "Existing local task, settings or configured service",
+      "captureSha256": "46dec19c92087122c753d53d99942543f5ec3a00ebfed4715c172f47bb55d5b2"
     }
-  ]
+  ],
+  "presentation": "The original October 2026 client views are displayed with the current GeoD Agent title-bar mark."
 }

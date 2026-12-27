@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="24" height="24" aria-hidden="true">
+  <defs>
+    <path id="geod-small-outline" d="M120 20L112 42H60Q51 42 48 50L36 79Q33 87 42 87H71L75 77H102L90 108H25Q2 108 10 84L27 42Q35 20 57 20Z"/>
+    <linearGradient id="geod-small-core" gradientUnits="userSpaceOnUse" x1="51" y1="20" x2="40" y2="108">
+      <stop offset="0" stop-color="#0057C4"/>
+      <stop offset="0.5" stop-color="#064FDB"/>
+      <stop offset="1" stop-color="#0129AC"/>
+    </linearGradient>
+    <radialGradient id="geod-small-sky" gradientUnits="userSpaceOnUse" cx="36" cy="20" r="44">
+      <stop offset="0" stop-color="#84EAFF" stop-opacity="0.98"/>
+      <stop offset="0.5" stop-color="#038CFD" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#008CFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="geod-small-pool" gradientUnits="userSpaceOnUse" cx="111" cy="104" r="35">
+      <stop offset="0" stop-color="#9AE2FF" stop-opacity="0.98"/>
+      <stop offset="0.5" stop-color="#116DFF" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#008CFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="geod-small-shine" gradientUnits="userSpaceOnUse" cx="38" cy="23" r="30">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.37" stop-color="#8EEBFF" stop-opacity="0.57"/>
+      <stop offset="1" stop-color="#008CFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="geod-small-blue" gradientUnits="userSpaceOnUse" cx="10" cy="75" r="34">
+      <stop offset="0" stop-color="#0079FE" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#008CFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="geod-small-lightBar" gradientUnits="userSpaceOnUse" x1="73" y1="52" x2="97" y2="71">
+      <stop offset="0" stop-color="#12BEF4"/>
+      <stop offset="0.5" stop-color="#00D9EF"/>
+      <stop offset="1" stop-color="#46FCFC"/>
+    </linearGradient>
+  </defs>
+  <g class="geod-body">
+    <use fill="url(#geod-small-core)" href="#geod-small-outline"/>
+    <use fill="url(#geod-small-sky)" href="#geod-small-outline"/>
+    <use fill="url(#geod-small-pool)" href="#geod-small-outline"/>
+    <use fill="url(#geod-small-shine)" href="#geod-small-outline"/>
+    <use fill="url(#geod-small-blue)" href="#geod-small-outline"/>
+    <use fill="#1877FF" href="#geod-small-outline" opacity=".52"/>
+  </g>
+  <g class="geod-bar">
+    <path fill="url(#geod-small-lightBar)" d="M56 69L63 53H111L105 69Z"/>
+  </g>
+</svg>

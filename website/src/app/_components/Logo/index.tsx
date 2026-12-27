@@ -1,68 +1,52 @@
 import Image from "next/image";
 
-// Crop only the displayed region of the supplied white-background PNG.
-// The source artwork remains unchanged in the GeoD-logo asset pack.
-const artwork = { width: 2172, height: 724, left: 396, top: 142, right: 1776, bottom: 582 };
-
-const Logo = ({
-  className,
-  height = 36,
-  width,
-  loading = "eager",
-  appearance = "default",
-  ...rest
-}: React.HTMLProps<HTMLDivElement> & {
+type LogoProps = Omit<React.ComponentPropsWithoutRef<"div">, "children"> & {
   height?: number;
   width?: string | number;
   loading?: "eager" | "lazy";
   appearance?: "default" | "space";
-}) => {
-  const visibleHeight = Math.max(Math.round(Number(height) || 36), 1);
-  const scale = visibleHeight / (artwork.bottom - artwork.top);
+  product?: "geod" | "agent";
+};
 
-  if (appearance === "space") {
-    return (
-      <div {...rest} className={className} style={{ display: "inline-flex", alignItems: "center", gap: 9, height: visibleHeight, flex: "none" }}>
-        <span style={{ display: "block", position: "relative", overflow: "hidden", width: visibleHeight, height: visibleHeight }}>
-          <Image src="/geod-site/logo-symbol.png" alt="" width={1254} height={1254} loading={loading} unoptimized style={{ position: "absolute", maxWidth: "none", width: visibleHeight * 1.35, height: visibleHeight * 1.35, left: -visibleHeight * .17, top: -visibleHeight * .19 }} />
-        </span>
-        <span style={{ color: "#f4f8ff", fontSize: visibleHeight * .72, fontWeight: 750, lineHeight: 1, letterSpacing: "-.04em" }}>GeoD</span>
-      </div>
-    );
-  }
-
+export default function Logo({
+  height = 36,
+  width,
+  loading = "eager",
+  appearance = "default",
+  product = "geod",
+  style,
+  ...rest
+}: LogoProps) {
+  const size = Math.max(1, Math.round(height));
+  const label = product === "agent" ? "GeoD Agent" : "GeoD";
   return (
     <div
       {...rest}
-      className={className}
+      data-brand={product}
       style={{
-        display: "block",
-        position: "relative",
+        display: "inline-flex",
         flex: "none",
-        overflow: "hidden",
-        width: width ?? Math.round((artwork.right - artwork.left) * scale),
-        height: visibleHeight,
+        alignItems: "center",
+        gap: Math.round(size * 0.18),
+        width,
+        height: size,
+        color: appearance === "space" ? "#f4f8ff" : "#111a30",
+        whiteSpace: "nowrap",
+        ...style,
       }}
     >
       <Image
-        src="/geod-site/logo-horizontal.png"
-        alt="GeoD"
-        width={artwork.width}
-        height={artwork.height}
+        alt=""
+        width={size}
+        height={size}
+        src={product === "agent" ? "/geod-site/g/agent.svg" : "/geod-site/g/geod.svg"}
         loading={loading}
         unoptimized
-        style={{
-          position: "absolute",
-          maxWidth: "none",
-          width: artwork.width * scale,
-          height: artwork.height * scale,
-          left: -artwork.left * scale,
-          top: -artwork.top * scale,
-          mixBlendMode: "multiply",
-        }}
+        style={{ flex: "none", objectFit: "contain" }}
       />
+      <span style={{ fontSize: size * (product === "agent" ? 0.62 : 0.72), lineHeight: 1, fontWeight: 750, letterSpacing: "-0.04em" }}>
+        {label}
+      </span>
     </div>
   );
-};
-
-export default Logo;
+}

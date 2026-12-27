@@ -42,7 +42,7 @@ const productModules = [
     label: "GeoTIFF",
     title: "GeoTIFF 下载与导出",
     description: "多图源、区域选择与压缩导出。",
-    image: "/geod-site/geotiff.png",
+    image: "/geod-site/geotiff.png?v=g1",
     alt: "GeoD GeoTIFF 下载与导出界面",
   },
   {
@@ -50,7 +50,7 @@ const productModules = [
     label: "DEM",
     title: "DEM 高程数据",
     description: "基于 Terrain Tiles 的高程区域下载与导出。",
-    image: "/geod-site/dem.png",
+    image: "/geod-site/dem.png?v=g1",
     alt: "GeoD DEM 高程数据下载界面",
   },
   {
@@ -58,7 +58,7 @@ const productModules = [
     label: "3D Tiles",
     title: "3D Tiles 下载",
     description: "Cesium Ion 与已获授权的 3D Tiles 服务空间过滤。",
-    image: "/geod-site/3dtiles.png",
+    image: "/geod-site/3dtiles.png?v=g1",
     alt: "GeoD 3D Tiles 下载界面",
   },
   {
@@ -66,7 +66,7 @@ const productModules = [
     label: "Wayback",
     title: "Wayback 历史影像",
     description: "通过时间轴回溯不同日期的卫星影像。",
-    image: "/geod-site/wayback.png",
+    image: "/geod-site/wayback.png?v=g1",
     alt: "GeoD Wayback 历史影像界面",
   },
   {
@@ -74,7 +74,7 @@ const productModules = [
     label: "MVT",
     title: "矢量瓦片",
     description: "MVT / PBF 区域下载并保存为 PBF 目录或 MBTiles。",
-    image: "/geod-site/vector.png",
+    image: "/geod-site/vector.png?v=g1",
     alt: "GeoD 矢量瓦片下载界面",
   },
 ] as const;
@@ -96,7 +96,7 @@ const primaryFeatures = [
     description:
       "GeoD 提供常见服务的配置入口，也支持粘贴 XYZ / WMTS URL 模板。请在使用前确认数据提供方的授权范围、访问配额与离线使用政策。",
     meta: "图源管理 · XYZ / WMTS URL 模板",
-    image: "/geod-site/geotiff.png",
+    image: "/geod-site/geotiff.png?v=g1",
     alt: "GeoD 图源与 GeoTIFF 工作界面",
   },
   {
@@ -105,7 +105,7 @@ const primaryFeatures = [
     description:
       "按行政区、手绘范围或导入的矢量边界下载 Terrain Tiles 高程数据；对 Cesium Ion 与用户已获授权的 3D Tiles 服务进行空间过滤并创建任务。",
     meta: "DEM · 3D Tiles · LOD 过滤",
-    image: "/geod-site/3dtiles.png",
+    image: "/geod-site/3dtiles.png?v=g1",
     alt: "GeoD 3D Tiles 下载工作界面",
   },
   {
@@ -114,7 +114,7 @@ const primaryFeatures = [
     description:
       "通过 Esri World Imagery Wayback 浏览不同日期的影像版本，快速对比区域变化，再把当前选定的历史影像加入下载任务。",
     meta: "Esri Wayback · 时间轴",
-    image: "/geod-site/wayback.png",
+    image: "/geod-site/wayback.png?v=g1",
     alt: "GeoD Wayback 历史影像工作界面",
   },
 ] as const;
@@ -210,7 +210,7 @@ export default async function SDKPage() {
           </div>
           <div className={styles.heroVisual}>
             <div className={styles.heroVisualTop}><span className={styles.heroVisualDot} />GeoD 桌面端 <span>真实产品界面</span></div>
-            <img className={styles.heroImage} src="/geod-site/geotiff.png" alt="GeoD 桌面端真实 GeoTIFF 下载界面，展示区域边界、图源与级别设置" loading="eager" fetchPriority="high" decoding="async" />
+            <img className={styles.heroImage} src="/geod-site/geotiff.png?v=g1" alt="GeoD 桌面端真实 GeoTIFF 下载界面，展示区域边界、图源与级别设置" loading="eager" fetchPriority="high" decoding="async" />
             <div className={styles.heroVisualFoot}><span>区域选择</span><span>图源管理</span><span>成果导出</span></div>
           </div>
         </section>

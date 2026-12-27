@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" aria-hidden="true">
+  <defs>
+    <path id="geod-agent-outline" d="M118 20Q120.7 20 119.5 23L112.8 40.4Q112 42.2 109.9 42.2H66.2C59.1 42.2 55.1 45 52.5 51.3L42.4 77.2Q39.4 85.8 48 85.8H72.3Q74.1 85.8 75 83.8L78.3 75.2Q79.2 73.4 81.2 73.4H105Q107 73.4 106.2 75.4L94.2 105.8Q93.3 108 91.1 108H26.3C11.7 108 4 97 10.5 80.5L26.6 40Q34.2 20 56.5 20Z"/>
+    <path id="geod-agent-crossbar" d="M63.6 68.6Q61.4 68.6 62.2 66.5L69 53.2Q69.7 51.8 71.6 51.8H112.2Q114.9 51.8 113.8 54.2L108.9 66.7Q108 68.6 106.1 68.6Z"/>
+    <linearGradient id="geod-agent-core" gradientUnits="userSpaceOnUse" x1="51" y1="20" x2="40" y2="108">
+      <stop offset="0" stop-color="#2331BC"/>
+      <stop offset="0.5" stop-color="#3B2CCA"/>
+      <stop offset="1" stop-color="#260593"/>
+    </linearGradient>
+    <radialGradient id="geod-agent-sky" gradientUnits="userSpaceOnUse" cx="36" cy="20" r="44">
+      <stop offset="0" stop-color="#84EAFF" stop-opacity="0.98"/>
+      <stop offset="0.5" stop-color="#505DFF" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#3C63F5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="geod-agent-pool" gradientUnits="userSpaceOnUse" cx="111" cy="104" r="35">
+      <stop offset="0" stop-color="#E9AEFF" stop-opacity="0.98"/>
+      <stop offset="0.5" stop-color="#6434ED" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#3C63F5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="geod-agent-shine" gradientUnits="userSpaceOnUse" cx="38" cy="23" r="30">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.37" stop-color="#CDBBFF" stop-opacity="0.57"/>
+      <stop offset="1" stop-color="#3C63F5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="geod-agent-blue" gradientUnits="userSpaceOnUse" cx="10" cy="75" r="34">
+      <stop offset="0" stop-color="#5337EC" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#3C63F5" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="geod-agent-lip">
+      <use fill="#000" href="#geod-agent-outline"/>
+    </clipPath>
+    <linearGradient id="geod-agent-rim" gradientUnits="userSpaceOnUse" x1="8" y1="20" x2="22" y2="108">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.63"/>
+      <stop offset="0.3333333333333333" stop-color="#A5B9FF" stop-opacity="0.38"/>
+      <stop offset="0.6666666666666666" stop-color="#3C63F5" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#C594FF" stop-opacity="0.78"/>
+    </linearGradient>
+    <radialGradient id="geod-agent-lipGlow" gradientUnits="userSpaceOnUse" cx="35" cy="26" r="24">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.44"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="geod-agent-bounce" gradientUnits="userSpaceOnUse" cx="16" cy="102" r="23">
+      <stop offset="0" stop-color="#CDBBFF" stop-opacity="0.96"/>
+      <stop offset="1" stop-color="#CDBBFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="geod-agent-gleam" gradientUnits="userSpaceOnUse" cx="62" cy="86" r="27">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.65"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="geod-agent-lightBar" gradientUnits="userSpaceOnUse" x1="73" y1="52" x2="97" y2="71">
+      <stop offset="0" stop-color="#795AFA"/>
+      <stop offset="0.5" stop-color="#9265FA"/>
+      <stop offset="1" stop-color="#BD8AFF"/>
+    </linearGradient>
+    <linearGradient id="geod-agent-barEdge" gradientUnits="userSpaceOnUse" x1="66" y1="54" x2="69" y2="71">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.48"/>
+      <stop offset="0.5" stop-color="#A5B9FF" stop-opacity="0.07"/>
+      <stop offset="1" stop-color="#A360FF" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="geod-agent-spec" gradientUnits="userSpaceOnUse" x1="69" y1="67" x2="106" y2="67">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.63"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="geod-agent-lum" gradientUnits="userSpaceOnUse" x1="-30" y1="0" x2="30" y2="0">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.46"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g class="geod-body">
+    <use fill="url(#geod-agent-core)" href="#geod-agent-outline"/>
+    <use fill="url(#geod-agent-sky)" href="#geod-agent-outline"/>
+    <use fill="url(#geod-agent-pool)" href="#geod-agent-outline"/>
+    <use fill="url(#geod-agent-shine)" href="#geod-agent-outline"/>
+    <use fill="url(#geod-agent-blue)" href="#geod-agent-outline"/>
+    <g clip-path="url(#geod-agent-lip)">
+      <use fill="none" href="#geod-agent-outline" stroke="url(#geod-agent-rim)" stroke-width="13" stroke-opacity="0.045" stroke-linejoin="round" stroke-linecap="round"/>
+      <use fill="none" href="#geod-agent-outline" stroke="url(#geod-agent-rim)" stroke-width="8" stroke-opacity="0.085" stroke-linejoin="round" stroke-linecap="round"/>
+      <use fill="none" href="#geod-agent-outline" stroke="url(#geod-agent-rim)" stroke-width="5" stroke-opacity="0.13" stroke-linejoin="round" stroke-linecap="round"/>
+      <use fill="none" href="#geod-agent-outline" stroke="url(#geod-agent-rim)" stroke-width="3" stroke-opacity="0.22" stroke-linejoin="round" stroke-linecap="round"/>
+      <use fill="none" href="#geod-agent-outline" stroke="url(#geod-agent-rim)" stroke-width="1.4" stroke-opacity="0.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path fill="none" d="M20 64L29 41Q35 22 58 22H113" stroke="url(#geod-agent-lipGlow)" stroke-width="1.2" stroke-opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+      <path fill="none" d="M10 94Q12 106 28 106H87" stroke="url(#geod-agent-bounce)" stroke-width="1.9" stroke-opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+      <use fill="none" href="#geod-agent-outline" stroke="url(#geod-agent-gleam)" stroke-width="4" stroke-opacity="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+    </g>
+    <g clip-path="url(#geod-agent-lip)">
+      <g class="geod-glint" opacity="0">
+        <path d="M-30 -90H30V220H-30Z" fill="url(#geod-agent-lum)" transform="skewX(-25)"/>
+      </g>
+    </g>
+  </g>
+  <g class="geod-bar">
+    <use fill="url(#geod-agent-lightBar)" href="#geod-agent-crossbar"/>
+    <use fill="none" href="#geod-agent-crossbar" stroke="url(#geod-agent-barEdge)" stroke-width="0.85" stroke-opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+    <path fill="none" d="M65 67H105" stroke="url(#geod-agent-spec)" stroke-width="0.94" stroke-opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</svg>
