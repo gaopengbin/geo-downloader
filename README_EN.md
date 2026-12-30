@@ -1,36 +1,33 @@
-<p align="center"><img src="website/public/geod-site/g/geod-256.png" width="80" alt="GeoD" /></p>
-
-<h1 align="center">GeoD</h1>
+<h1 align="center"><img src="website/public/geod-site/g/geod-256.png" width="44" align="absmiddle" alt="" /> GeoD</h1>
 
 <p align="center">
-  <a href="README.md">简体中文</a> · <b>English</b>
+  <a href="https://github.com/gaopengbin/geo-downloader/releases/latest"><strong>Download</strong></a> ·
+  <a href="https://geod.laogao.xyz/en/agent?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=geo-downloader-en"><strong>GeoD Agent</strong></a> ·
+  <a href="https://geod.laogao.xyz/en">Site</a> ·
+  <a href="README.md">中文</a>
 </p>
 
 <p align="center">
-  <a href="https://geod.laogao.xyz/en"><b>Website</b></a> ·
-  <a href="https://github.com/gaopengbin/geo-downloader/releases/latest"><b>Download</b></a> ·
-  <a href="https://github.com/gaopengbin/geo-downloader/discussions"><b>Discussions</b></a> ·
-  <a href="https://github.com/gaopengbin/geo-downloader/issues"><b>Issues</b></a>
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/github/v/release/gaopengbin/geo-downloader?include_prereleases&color=2563eb" alt="Latest release">
-  <img src="https://img.shields.io/github/downloads/gaopengbin/geo-downloader/total?color=brightgreen&label=downloads" alt="Total downloads">
+  <img src="https://img.shields.io/github/v/release/gaopengbin/geo-downloader?color=2563eb" alt="Latest release">
+  <img src="https://img.shields.io/github/downloads/gaopengbin/geo-downloader/total?color=brightgreen&amp;label=downloads" alt="Total downloads">
   <img src="https://img.shields.io/github/stars/gaopengbin/geo-downloader?style=flat" alt="GitHub stars">
-  <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT license">
 </p>
 
-# GeoD (GeoDownloader)
+**GeoD** is a free, open-source map downloader for Windows, macOS and Linux. Export GeoTIFFs, download OpenStreetMap features and explore historical imagery or 3D Tiles.
 
-GeoD is a free and open-source desktop application for browsing and exporting geospatial data. It can display OpenStreetMap basemaps, download selected OpenStreetMap vector features through Overpass, work with user-authorized XYZ and vector tile services, and export local datasets for GIS workflows.
+## GeoD Agent
 
-GeoD is listed in the community-maintained [OSM Apps Catalog](https://osm-apps.org/?app=1308821580&page=app). This listing does not imply endorsement by the OpenStreetMap Foundation.
+> Clip imagery to my 1 km boundary around Beijing’s National Stadium and save it as a GeoTIFF.
 
-GeoD does not bundle map data or grant rights to third-party services. You are responsible for choosing a source that permits your intended access, download, storage, and redistribution. See the [terms and disclaimer](https://geodownloader.pages.dev/disclaimer.html).
+**GeoD Agent** is a standalone Windows app that lets you request maps in chat using your own model provider. Here, asking for zoom level 16 cuts the plan from 324 tiles to 25. Once you confirm, Agent downloads, clips and previews the imagery locally.
+
+**[Get Agent](https://geod.laogao.xyz/en/agent?utm_source=github&utm_medium=readme&utm_campaign=geo-downloader-en)** · [Demo (3:52)](https://geod.laogao.xyz/en/agent?utm_source=github&utm_medium=readme&utm_campaign=geo-downloader-en#demo) · [GitHub](https://github.com/gaopengbin/geod-agent)
+
+[![GeoD Agent, October 2026 demo with English captions. Change the zoom level in chat, confirm the 25-tile plan and preview the clipped GeoTIFF around Beijing’s National Stadium.](docs/screenshots/geod-agent-en.gif)](https://geod.laogao.xyz/en/agent?utm_source=github&utm_medium=readme&utm_campaign=geo-downloader-en#demo)
 
 ## Download
 
-Download the latest stable release from [GitHub Releases](https://github.com/gaopengbin/geo-downloader/releases/latest).
+[Download GeoD from GitHub Releases](https://github.com/gaopengbin/geo-downloader/releases/latest).
 
 | Platform | Package pattern |
 |---|---|
@@ -41,6 +38,8 @@ Download the latest stable release from [GitHub Releases](https://github.com/gao
 | Linux AppImage | `GeoDownloader_*_linux_amd64.AppImage` |
 
 The macOS packages are currently unsigned. On first launch, use **Open** from the Finder context menu or allow the app under **System Settings > Privacy & Security**.
+
+GeoD does not bundle map data or grant rights to third-party services. Choose a source that permits your intended access, download, storage and redistribution. See the [terms and disclaimer](https://geod.laogao.xyz/en/disclaimer).
 
 ## Features
 
@@ -63,7 +62,7 @@ GeoD supports OpenStreetMap in two distinct ways:
 
 The public `tile.openstreetmap.org` service does not permit bulk downloading, prefetching, or offline tile archives. For offline raster workflows, use a self-hosted service or a provider that explicitly allows those uses. Always follow the [OSMF Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/), [OpenStreetMap copyright and ODbL requirements](https://www.openstreetmap.org/copyright), and the usage policy of the service you select.
 
-GeoD is an independent community project. It is not affiliated with or endorsed by the OpenStreetMap Foundation.
+GeoD is listed in the community-maintained [OSM Apps Catalog](https://osm-apps.org/?app=1308821580&page=app). GeoD is independent of the OpenStreetMap Foundation and has no official endorsement from it.
 
 ## Development
 

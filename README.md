@@ -1,51 +1,33 @@
-<p align="center"><img src="website/public/geod-site/g/geod-256.png" width="80" alt="GeoD" /></p>
-
-<h1 align="center">GeoD</h1>
+<h1 align="center"><img src="website/public/geod-site/g/geod-256.png" width="44" align="absmiddle" alt="" /> GeoD</h1>
 
 <p align="center">
-  <b>简体中文</b> · <a href="README_EN.md">English</a>
+  <a href="https://github.com/gaopengbin/geo-downloader/releases/latest"><strong>下载 GeoD</strong></a> ·
+  <a href="https://geod.laogao.xyz/agent?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=geo-downloader-zh"><strong>GeoD Agent</strong></a> ·
+  <a href="https://geod.laogao.xyz/">官网</a> ·
+  <a href="README_EN.md">English</a>
 </p>
 
 <p align="center">
-  <a href="https://geod.laogao.xyz/"><b>官网</b></a> ·
-  <a href="https://github.com/gaopengbin/geo-downloader/releases/latest"><b>下载安装</b></a> ·
-  <a href="https://github.com/gaopengbin/geo-downloader/discussions"><b>Discussions</b></a> ·
-  <a href="https://github.com/gaopengbin/geo-downloader/issues"><b>Issues</b></a>
+  <img src="https://img.shields.io/github/v/release/gaopengbin/geo-downloader?color=2563eb" alt="最新版本">
+  <img src="https://img.shields.io/github/downloads/gaopengbin/geo-downloader/total?color=brightgreen&amp;label=downloads" alt="总下载量">
+  <img src="https://img.shields.io/github/stars/gaopengbin/geo-downloader?style=flat" alt="GitHub Stars">
 </p>
 
-<p align="center">
-  <img src="https://img.shields.io/github/v/release/gaopengbin/geo-downloader?include_prereleases&color=2563eb" alt="Latest Release">
-  <img src="https://img.shields.io/github/downloads/gaopengbin/geo-downloader/total?color=brightgreen&label=downloads" alt="Total Downloads">
-  <img src="https://img.shields.io/github/downloads/gaopengbin/geo-downloader/latest/total?label=latest%20downloads" alt="Latest Downloads">
-  <img src="https://img.shields.io/github/stars/gaopengbin/geo-downloader?style=flat" alt="Stars">
-  <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License">
-</p>
+**GeoD** 是免费开源的地图下载工具，支持 Windows、macOS 和 Linux。选定范围，下载 OpenStreetMap 矢量数据、导出 GeoTIFF，或浏览历史影像和 3D Tiles。
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Windows-x64-0078D6?logo=windows" alt="Windows">
-  <img src="https://img.shields.io/badge/macOS-arm64%20%7C%20x64-000000?logo=apple" alt="macOS">
-  <img src="https://img.shields.io/badge/Linux-amd64-FCC624?logo=linux&logoColor=black" alt="Linux">
-  <img src="https://img.shields.io/badge/tauri-2.x-24C8DB?logo=tauri" alt="Tauri">
-  <img src="https://img.shields.io/badge/rust-1.77+-orange?logo=rust" alt="Rust">
-</p>
+## GeoD Agent · 对话式下载
 
-**GeoD** is a free and open-source desktop tool for browsing OpenStreetMap layers, downloading OSM vector features through Overpass, and exporting data from user-authorized XYZ tile services. It runs on Windows, macOS and Linux.
+> 下载北京鸟巢周边 1 公里的影像，按我的边界裁剪成 GeoTIFF。
 
-GeoD 是一款免费开源的跨平台地理空间数据工具，支持浏览 OpenStreetMap 底图、通过 Overpass 下载 OSM 矢量要素，以及从用户合法授权的 XYZ 瓦片服务导出 GeoTIFF 等本地格式。
+**GeoD Agent** 是独立的 Windows 应用，可接入自己的模型。演示中，用户说“改成 Z16，其余参数不变”，计划就从 324 张瓦片减到 25 张。确认后，Agent 在本机下载、裁剪并显示成果。
 
-GeoD 已收录于社区维护的 [OSM Apps Catalog](https://osm-apps.org/?app=1308821580&page=app)；该目录收录不代表 OpenStreetMap Foundation 对本项目的官方认可或背书。
+**[下载 Agent](https://geod.laogao.xyz/agent?utm_source=github&utm_medium=readme&utm_campaign=geo-downloader-zh)** · [完整实录 3:52](https://geod.laogao.xyz/agent?utm_source=github&utm_medium=readme&utm_campaign=geo-downloader-zh#demo) · [项目源码](https://github.com/gaopengbin/geod-agent)
 
-> **使用提示**：本工具是基于开源协议发布的桌面客户端，**不内置任何地图数据**。所有数据来自使用者自行配置的第三方服务，**请自行获取合法授权并遵守相关条款与法规**。下载所得数据版权归原数据方所有。详见 [使用条款与免责声明](https://geodownloader.pages.dev/disclaimer.html)。
-
----
+[![GeoD Agent 2026 年 10 月实录节选。导入鸟巢周边边界，对话调整级别，确认后下载 25 张瓦片并预览裁剪后的 GeoTIFF](docs/screenshots/geod-agent-zh.gif)](https://geod.laogao.xyz/agent?utm_source=github&utm_medium=readme&utm_campaign=geo-downloader-zh#demo)
 
 ## 下载安装
 
-**命令行调用 / AI 工具接入：** [GeoD CLI Windows x64 公开预览版](https://github.com/gaopengbin/geo-downloader/releases/tag/geod-cli-v0.1.1) 提供独立安装程序、便携 ZIP 和 npm 包，安装后可运行 `geod plan/fetch/inspect`。数据获取不依赖桌面端。详见 [包管理器安装](docs/geod-cli-package-managers.md)与[官网独立下载示例](https://geod.laogao.xyz/tools#cli-guide)；[浏览器在线体验](https://geod.laogao.xyz/geod/cli) 仅提供带水印预览。
-
-Windows x64 已安装 Node.js 18+ 时，可直接运行 `npm install -g geod-cli`，再运行 `geod --help` 查看用法。
-
-前往 [Latest Release](https://github.com/gaopengbin/geo-downloader/releases/latest) 下载最新稳定版。GeoD 免费提供 Windows、macOS 和 Linux 安装包：
+从 [GitHub Releases](https://github.com/gaopengbin/geo-downloader/releases/latest) 下载 **GeoD 桌面版**。
 
 | 平台 | 安装包 | 下载入口 |
 |---|---|---|
@@ -58,6 +40,16 @@ Windows x64 已安装 Node.js 18+ 时，可直接运行 `npm install -g geod-cli
 每个版本的更新内容和校验信息以 [Releases](https://github.com/gaopengbin/geo-downloader/releases) 页面为准。
 
 > macOS 首次打开提示"无法验证开发者"时：右键安装包 → 打开，或在「系统设置 → 隐私与安全性」放行。
+
+### 命令行与浏览器
+
+[GeoD CLI](https://geod.laogao.xyz/cli#install) 可独立运行。Windows x64 用户安装 Node.js 18+ 后，可执行 `npm install -g geod-cli`，再用 `geod --help` 查看命令。也可以查看[命令行下载示例](https://geod.laogao.xyz/cli#example)，或直接打开[浏览器版](https://geod.laogao.xyz/browser)。
+
+### 数据来源与授权
+
+GeoD 不内置地图数据。使用第三方服务前，请确认图源允许你的下载、保存和使用方式。数据版权归原数据方所有。详见[使用条款与免责声明](https://geod.laogao.xyz/disclaimer)。
+
+GeoD 可通过 Overpass 下载 OpenStreetMap 道路、建筑等矢量要素。项目已收录于社区维护的 [OSM Apps Catalog](https://osm-apps.org/?app=1308821580&page=app)。该目录收录不代表 OpenStreetMap Foundation 的官方认可或背书。
 
 ---
 
