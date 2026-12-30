@@ -97,3 +97,17 @@ The desktop application uses Tauri 2 and Rust for native functionality, with a R
 GeoD source code is available under the [MIT License](LICENSE). Third-party map data, imagery, APIs, and tile services remain subject to their own licenses and terms.
 
 Copyright (c) 2025-2026 gaopengbin
+
+---
+
+## Star History
+
+<a href="https://www.star-history.com/?repos=gaopengbin%2Fgeo-downloader&amp;type=date&amp;legend=top-left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=gaopengbin/geo-downloader&amp;type=date&amp;theme=dark&amp;legend=top-left">
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=gaopengbin/geo-downloader&amp;type=date&amp;legend=top-left">
+    <img alt="GeoD GitHub stars over time" src="https://api.star-history.com/chart?repos=gaopengbin/geo-downloader&amp;type=date&amp;legend=top-left">
+  </picture>
+</a>
+
+<sub>Click to explore by date · <a href="https://github.com/gaopengbin/geo-downloader/blob/star-history-data/.github/star-history/chart.svg">Daily snapshot</a></sub>

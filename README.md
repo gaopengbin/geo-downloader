@@ -229,4 +229,12 @@ Copyright © 2025–2026 gaopengbin
 
 ## Star History
 
-[![Star History Chart](https://raw.githubusercontent.com/gaopengbin/geo-downloader/star-history-data/.github/star-history/chart.svg)](https://github.com/gaopengbin/geo-downloader)
+<a href="https://www.star-history.com/?repos=gaopengbin%2Fgeo-downloader&amp;type=date&amp;legend=top-left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=gaopengbin/geo-downloader&amp;type=date&amp;theme=dark&amp;legend=top-left">
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=gaopengbin/geo-downloader&amp;type=date&amp;legend=top-left">
+    <img alt="GeoD 在 GitHub 上的 Star 增长曲线" src="https://api.star-history.com/chart?repos=gaopengbin/geo-downloader&amp;type=date&amp;legend=top-left">
+  </picture>
+</a>
+
+<sub>点击曲线查看不同日期的 Star 数 · <a href="https://github.com/gaopengbin/geo-downloader/blob/star-history-data/.github/star-history/chart.svg">每日快照</a></sub>
