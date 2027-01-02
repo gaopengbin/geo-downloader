@@ -92,6 +92,8 @@ The desktop application uses Tauri 2 and Rust for native functionality, with a R
 - Report reproducible bugs in [GitHub Issues](https://github.com/gaopengbin/geo-downloader/issues).
 - Read release notes on the [Releases page](https://github.com/gaopengbin/geo-downloader/releases).
 
+Thank you to everyone who [supported GeoD](docs/supporters.md) in 2026.
+
 ## License
 
 GeoD source code is available under the [MIT License](LICENSE). Third-party map data, imagery, APIs, and tile services remain subject to their own licenses and terms.
